@@ -14,6 +14,11 @@
    fallar a lograrse para que cuente (corrida 2026-11-25-1812: 196/208 -> 195/208, "sin mejora").
    Aquí puntaje = éxito - ERR_WEIGHT * error medio de posición (m). Con ERR_WEIGHT=1 y 208 clips, bajar el error
    medio 5 mm vale lo mismo que lograr un clip más. Este puntaje también elige score_based.ckpt (el candidato).
+6. Foco en los clips que fallan: tras cada evaluación, cada clip que falló pesa FOCUS_FAILED y cada uno que salió
+   bien pesa 1 (sin acumular de una evaluación a otra). La regla original de ProtoMotions, con el ajuste fino
+   evaluando cada 40-60 épocas, daba 1 a los que fallan y ~0,94 al resto: casi nada de práctica extra
+   (corridas 2026-11-27 y 2026-11-28: los mismos 12 clips fallaron siempre). Con 8 y 12 de 208 clips que fallan,
+   ~1/3 de la práctica va a ellos y el resto se sigue practicando para no olvidarlo.
 
 Uso (desde third_party/ProtoMotions o $PROTOMOTIONS_ROOT), mismos argumentos que train_agent.py:
   TRAIN_MIN=35 WARMUP_EPOCHS=20 python <repo>/training/train_safe.py --robot-name anatomic_soma ...
@@ -32,6 +37,7 @@ FREEZE_NORM = os.environ.get("FREEZE_NORM", "1") == "1"
 MARGIN = float(os.environ.get("ABORT_MARGIN", "0.05"))
 PATIENCE = int(os.environ.get("ABORT_PATIENCE", "2"))
 ERR_WEIGHT = float(os.environ.get("ERR_WEIGHT", "1.0"))
+FOCUS_FAILED = float(os.environ.get("FOCUS_FAILED", "8"))  # 1 = sin foco (peso igual para todos)
 
 
 class SafeTrain:
@@ -148,6 +154,22 @@ def main() -> None:
         return result
 
     BaseEvaluator.evaluate = evaluate
+
+    import torch
+    from protomotions.agents.evaluators.mimic_evaluator import MimicEvaluator
+
+    def focus_weights(self, result):  # punto 6
+        if result.evaluated is None or not self.config.failure_components or self.config.eval_metrics_every is None:
+            return
+        failed = (result.failed & result.evaluated).nonzero().flatten().tolist()
+        self._save_failed_motions(failed, self.agent.current_epoch)
+        mm = self.env.reference_motion.motion_manager
+        w = torch.ones_like(mm.motion_weights)
+        w[failed] = FOCUS_FAILED
+        mm.set_sampling_weights(w, floor=1.0, ceiling=float("inf"))
+        print(f"[train_safe] foco: {len(failed)} clips que fallan con peso {FOCUS_FAILED:g}, el resto 1", flush=True)
+
+    MimicEvaluator._update_motion_sampling_weights = focus_weights
     orig_call = lightning.fabric.Fabric.call
 
     def call(self, hook_name, *args, **kwargs):
