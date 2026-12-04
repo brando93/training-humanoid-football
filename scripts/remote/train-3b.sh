@@ -57,7 +57,7 @@ else
   ts "sin caché de arranque para esta AMI+GPU: se compila y se sube al final"
 fi
 mkdir -p "$REPO" && s3 cp "s3://$BUCKET/${CODE_KEY:-code/latest.tar.gz}" /tmp/code.tar.gz && tar -xzf /tmp/code.tar.gz -C "$REPO"
-TRAIN_SET="${TRAIN_SET:-cmu_soma_train_v2.pt}"  # retarget/pack_training_set.py (v2: 208 clips, 2026-11-24)
+TRAIN_SET="${TRAIN_SET:-cmu_soma_train_v3.pt}"  # retarget/pack_training_set.py (v3: 196 clips, 2026-12-02; v2: 208)
 s3 cp "s3://$BUCKET/data/$TRAIN_SET" "$ROOT/train_set.pt"
 s3 sync "s3://$BUCKET/data/cmu_motions/" "$REPO/data/cmu_motions/"
 
