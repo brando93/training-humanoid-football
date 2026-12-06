@@ -61,6 +61,30 @@ TRAIN_SET="${TRAIN_SET:-cmu_soma_train_v3.pt}"  # retarget/pack_training_set.py 
 s3 cp "s3://$BUCKET/data/$TRAIN_SET" "$ROOT/train_set.pt"
 s3 sync "s3://$BUCKET/data/cmu_motions/" "$REPO/data/cmu_motions/"
 
+# Receta rotativa (configs/recipes.yaml): con el mismo modelo de partida y el mismo set, cada corrida rechazada
+# pasa a la receta siguiente; cuenta las corridas con marca RECIPE de esa misma combinación.
+approved_id=$(aws s3 cp "s3://$BUCKET/checkpoints/3b/approved.json" - 2>/dev/null \
+  | python -c "import json,sys;print(json.load(sys.stdin)['run_id'])" 2>/dev/null || echo nvidia)
+RKEY="$approved_id|$TRAIN_SET"
+tried=0
+for id in $(aws s3 ls "s3://$BUCKET/reports/runs/" | awk '/PRE/ {print $2}' | tr -d /); do
+  r=$(aws s3 cp "s3://$BUCKET/reports/runs/$id/RECIPE" - 2>/dev/null) || continue
+  [[ "${r#*|}" == "$RKEY" ]] && tried=$((tried + 1))
+done
+keep_min="$TRAIN_MIN" keep_warm="${WARMUP_EPOCHS:-}"
+eval "$(python - "$REPO/configs/recipes.yaml" "$tried" "${RECIPE:-}" <<'PYEOF'
+import shlex, sys, yaml
+rs = yaml.safe_load(open(sys.argv[1]))["recetas"]
+pick = next((r for r in rs if r["nombre"] == sys.argv[3]), None) or rs[int(sys.argv[2]) % len(rs)]
+for k, v in pick.items():
+    print(f"export {'RECIPE' if k == 'nombre' else k}={shlex.quote(str(v))}")
+PYEOF
+)"
+# En la prueba corta mandan los minutos y el calentamiento del lanzador; de la receta solo se prueban las tasas.
+if [[ "${RUN_MODE:-}" == "preflight" ]]; then TRAIN_MIN="$keep_min"; WARMUP_EPOCHS="${keep_warm:-$WARMUP_EPOCHS}"; fi
+ts "receta $RECIPE (intento $((tried + 1)) con el modelo $approved_id y $TRAIN_SET): actor ${FT_ACTOR_LR}/${FT_ACTOR_ADAM_LR}, calentamiento $WARMUP_EPOCHS, $TRAIN_MIN min"
+[[ "${RUN_MODE:-}" == "preflight" ]] || echo "$RECIPE|$RKEY" | aws s3 cp - "s3://$BUCKET/reports/runs/$RUN_ID/RECIPE" --only-show-errors
+
 cd "$PROTOMOTIONS_ROOT" || exit 1
 SAVE=results/fase3b
 rm -rf "$SAVE"; mkdir -p "$SAVE"
@@ -125,7 +149,7 @@ s3 sync "$SAVE/" "s3://$BUCKET/checkpoints/3b/candidates/$RUN_ID/" --exclude "*e
 
 # Para la medición: con qué modelo comparar (el aprobado del que partió) y cuánto entrenó.
 steps=$(python -c "import torch;print(torch.load('$SAVE/last.ckpt',map_location='cpu',weights_only=False)['step_count'])" 2>/dev/null || echo "?")
-printf '{"run_id": "%s", "prev": "%s", "train_min": %s, "steps": "%s", "train_set": "%s", "date": "%s"}\n' \
-  "$RUN_ID" "$PREV" "$TRAIN_MIN" "$steps" "$TRAIN_SET" "$(date -u +%FT%TZ)" > "$ROOT/trained.json"
+printf '{"run_id": "%s", "prev": "%s", "train_min": %s, "steps": "%s", "train_set": "%s", "recipe": "%s", "date": "%s"}\n' \
+  "$RUN_ID" "$PREV" "$TRAIN_MIN" "$steps" "$TRAIN_SET" "$RECIPE" "$(date -u +%FT%TZ)" > "$ROOT/trained.json"
 s3 cp "$ROOT/trained.json" "s3://$BUCKET/reports/runs/$RUN_ID/TRAINED"
 echo "== listo en $(( ($(date +%s) - t0) / 60 )) min desde el inicio del entrenamiento. Se apaga; GitHub Actions mide y graba."

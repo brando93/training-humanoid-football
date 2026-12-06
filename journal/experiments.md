@@ -116,3 +116,9 @@ Formato de cada entrada:
 - **Por qué no se veía mejora:** el puntaje interno era solo la tasa de éxito, y un clip falla recién si el cuerpo se aleja > 50 cm. No mide la calidad del seguimiento (el checklist pide < 10 cm), y un clip entero tiene que pasar de fallar a lograrse para que cuente.
 - **Cambio:** puntaje = éxito − error medio de posición (m). Bajar 5 mm el error medio vale un clip. Se guarda el detalle de cada evaluación (éxito, error en cm, índices de los clips que fallan). Umbral de mejora: 0,002. La puerta real sigue siendo measure-run en MuJoCo, con rechazo si empeora.
 - **Timeout:** el respaldo duro era TRAIN_MIN + 15 y cortó la evaluación de la época 120 (el arranque de Isaac, ~13 min, cae dentro del proceso). Ahora es + 25; el freno por tiempo de train_safe no cambia.
+
+## 2026-12-06 — Receta rotativa: dejar de repetir lo que falla
+- **Diagnóstico:** de 2026-11-27 a 2026-12-05 seis corridas diarias dieron exactamente lo mismo (0,8571 → 0,8295) y todas se rechazaron. El modelo empeora cuando el actor se descongela.
+- **Cambio:** `configs/recipes.yaml` con 4 recetas (tasa del actor 5e-5, 1e-5 y 2e-6; calentamiento del crítico 20 o 40 épocas; 35 o 45 min). Con el mismo modelo de partida y el mismo set de clips, cada corrida rechazada pasa a la receta siguiente (marca `reports/runs/<id>/RECIPE`). Se vuelve a la primera cuando se aprueba un modelo o cambia el set.
+- **Hipótesis:** alguna receta con pasos más chicos mejora el puntaje interno sin perder clips. Métrica: puntaje interno inicial contra el mejor, y corridas con PR por semana.
+- **Prueba:** `make preflight` en CPU con la receta más distinta (tasa 2e-6): OK, KL 2e-10.

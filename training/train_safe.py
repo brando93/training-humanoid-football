@@ -40,7 +40,8 @@ class SafeTrain:
         self.t0 = None
         self.frozen_lrs = None
         self.state = {"train_min": TRAIN_MIN, "warmup_epochs": WARMUP_EPOCHS, "margin": MARGIN,
-                      "start_score": None, "best_score": None, "evals": [], "stopped": None}
+                      "start_score": None, "best_score": None, "evals": [], "stopped": None,
+                      "recipe": os.environ.get("RECIPE")}
         self.bad = 0
 
     def _write(self):
