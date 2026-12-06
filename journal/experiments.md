@@ -116,3 +116,8 @@ Formato de cada entrada:
 - **Por qué no se veía mejora:** el puntaje interno era solo la tasa de éxito, y un clip falla recién si el cuerpo se aleja > 50 cm. No mide la calidad del seguimiento (el checklist pide < 10 cm), y un clip entero tiene que pasar de fallar a lograrse para que cuente.
 - **Cambio:** puntaje = éxito − error medio de posición (m). Bajar 5 mm el error medio vale un clip. Se guarda el detalle de cada evaluación (éxito, error en cm, índices de los clips que fallan). Umbral de mejora: 0,002. La puerta real sigue siendo measure-run en MuJoCo, con rechazo si empeora.
 - **Timeout:** el respaldo duro era TRAIN_MIN + 15 y cortó la evaluación de la época 120 (el arranque de Isaac, ~13 min, cae dentro del proceso). Ahora es + 25; el freno por tiempo de train_safe no cambia.
+
+## 2026-12-06 — Medición de base: que el checklist muestre lo que ya sabe hacer
+- **Problema:** el checklist oficial es del 2026-11-23. La tanda 2 (8 habilidades nuevas, 2026-11-24) solo se midió a mano en la Mac; como ninguna corrida mejoró, nunca se midió en Actions ni entró al checklist.
+- **Cambio:** si no hay corrida que medir y cambió `configs/skills_cmu.yaml` o el modelo aprobado desde la última medición de base, `measure-run.yml` mide el modelo aprobado sin entrenar (`<fecha>-base`, $0) y abre su PR con el checklist al día. Esos PR no frenan la corrida diaria ni cambian el modelo aprobado.
+- **Métrica:** habilidades con "lo hace" en el checklist (hoy 12 de 37; la medición a mano del 11-24 sugiere ~6 más).
