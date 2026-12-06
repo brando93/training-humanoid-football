@@ -57,7 +57,7 @@ else
   ts "sin caché de arranque para esta AMI+GPU: se compila y se sube al final"
 fi
 mkdir -p "$REPO" && s3 cp "s3://$BUCKET/${CODE_KEY:-code/latest.tar.gz}" /tmp/code.tar.gz && tar -xzf /tmp/code.tar.gz -C "$REPO"
-TRAIN_SET="${TRAIN_SET:-cmu_soma_train_v2.pt}"  # retarget/pack_training_set.py (v2: 208 clips, 2026-11-24)
+TRAIN_SET="${TRAIN_SET:-cmu_soma_train_v3.pt}"  # retarget/pack_training_set.py (v3: 196 clips, 2026-12-02; v2: 208)
 s3 cp "s3://$BUCKET/data/$TRAIN_SET" "$ROOT/train_set.pt"
 s3 sync "s3://$BUCKET/data/cmu_motions/" "$REPO/data/cmu_motions/"
 
@@ -82,11 +82,15 @@ fi
 ts "entrena $TRAIN_MIN min (contados desde la primera época) con training/train_safe.py"
 # Seguro: normalización congelada, crítico calentado con el actor congelado, tasa baja (training/fase3b_finetune.py),
 # evaluación cada FT_EVAL_EVERY épocas, freno si empeora y límite de tiempo. timeout es solo el respaldo duro.
+# Semilla distinta en cada corrida: con la misma (0), el mismo modelo de partida y los mismos datos, dos corridas
+# rechazadas salían idénticas hasta el cuarto decimal (2026-11-27 y 2026-11-28): se pagaba dos veces lo mismo.
+SEED="${SEED:-$(( $(date -u +%s) % 100000 ))}"
+ts "semilla $SEED"
 t0=$(date +%s)
 TRAIN_MIN="$TRAIN_MIN" timeout --signal=INT --kill-after=60 "$((TRAIN_MIN + 25))m" python "$REPO/training/train_safe.py" \
   --robot-name anatomic_soma --simulator isaaclab --experiment-path "$REPO/training/fase3b_finetune.py" \
   --motion-file "$ROOT/train_set.pt" --num-envs 2048 --batch-size 2048 \
-  --experiment-name fase3b --headless "${WARM[@]}"
+  --experiment-name fase3b --headless --seed "$SEED" "${WARM[@]}"
 echo "== entrenamiento terminó (código $?) en $(( ($(date +%s) - t0) / 60 )) min"
 cat "$SAVE/safe_train.json" 2>/dev/null
 [[ -f "$SAVE/score_based.ckpt" ]] || { echo "No hay score_based.ckpt: no se sube nada"; exit 1; }
