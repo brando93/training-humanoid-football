@@ -126,3 +126,7 @@ Formato de cada entrada:
 - **Problema:** el checklist oficial es del 2026-11-23. La tanda 2 (8 habilidades nuevas, 2026-11-24) solo se midió a mano en la Mac; como ninguna corrida mejoró, nunca se midió en Actions ni entró al checklist.
 - **Cambio:** si no hay corrida que medir y cambió `configs/skills_cmu.yaml` o el modelo aprobado desde la última medición de base, `measure-run.yml` mide el modelo aprobado sin entrenar (`<fecha>-base`, $0) y abre su PR con el checklist al día. Esos PR no frenan la corrida diaria ni cambian el modelo aprobado.
 - **Métrica:** habilidades con "lo hace" en el checklist (hoy 12 de 37; la medición a mano del 11-24 sugiere ~6 más).
+
+## 2026-12-06 — Vigilante diario y segundo intento
+- **Cambio:** `watchdog.yml` (23:47 UTC) revisa workflows fallidos, si hubo corrida y con qué resultado, rechazos seguidos (avisa cuando ya se probaron todas las recetas), gasto del mes, PR de corrida sin review hace > 3 días y la puerta de etapa. Escribe un comentario diario en el issue "Estado diario del entrenamiento"; si algo se rompe, menciona a Brandon y el workflow queda en rojo.
+- **Segundo intento:** `daily-train` corre también a las 20:07 UTC y solo lanza si el intento de las 16:07 falló (p. ej. sin capacidad spot, como el 2026-12-04).
