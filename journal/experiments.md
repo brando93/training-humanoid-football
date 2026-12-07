@@ -122,3 +122,7 @@ Formato de cada entrada:
 - **Cambio:** `configs/recipes.yaml` con 4 recetas (tasa del actor 5e-5, 1e-5 y 2e-6; calentamiento del crítico 20 o 40 épocas; 35 o 45 min). Con el mismo modelo de partida y el mismo set de clips, cada corrida rechazada pasa a la receta siguiente (marca `reports/runs/<id>/RECIPE`). Se vuelve a la primera cuando se aprueba un modelo o cambia el set.
 - **Hipótesis:** alguna receta con pasos más chicos mejora el puntaje interno sin perder clips. Métrica: puntaje interno inicial contra el mejor, y corridas con PR por semana.
 - **Prueba:** `make preflight` en CPU con la receta más distinta (tasa 2e-6): OK, KL 2e-10.
+## 2026-12-06 — Medición de base: que el checklist muestre lo que ya sabe hacer
+- **Problema:** el checklist oficial es del 2026-11-23. La tanda 2 (8 habilidades nuevas, 2026-11-24) solo se midió a mano en la Mac; como ninguna corrida mejoró, nunca se midió en Actions ni entró al checklist.
+- **Cambio:** si no hay corrida que medir y cambió `configs/skills_cmu.yaml` o el modelo aprobado desde la última medición de base, `measure-run.yml` mide el modelo aprobado sin entrenar (`<fecha>-base`, $0) y abre su PR con el checklist al día. Esos PR no frenan la corrida diaria ni cambian el modelo aprobado.
+- **Métrica:** habilidades con "lo hace" en el checklist (hoy 12 de 37; la medición a mano del 11-24 sugiere ~6 más).

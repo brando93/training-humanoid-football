@@ -5,6 +5,7 @@
 #  2. Mide ×5 por clip en MuJoCo, graba los clips lado a lado (aprobado | nuevo) y arma el reporte.
 #  3. Sube reporte y clips a S3 y marca DONE; run-pr.yml abre el PR.
 # Uso: scripts/measure-run.sh [RUN_ID]   (sin RUN_ID: la corrida más reciente con TRAINED y sin DONE)
+#      scripts/measure-run.sh 2026-12-06-base   -> medición de base del modelo aprobado (sin entrenar)
 set -euo pipefail
 BUCKET=s3://humanoid-artifacts-611606529792
 REPO="$(cd "$(dirname "$0")/.." && pwd)"; cd "$REPO"
@@ -26,7 +27,16 @@ fi
 aws s3 ls "${P[@]}" "$BUCKET/reports/runs/$RUN_ID/DONE" >/dev/null 2>&1 && { echo "$RUN_ID ya tiene DONE"; exit 0; }
 echo "== corrida $RUN_ID"
 D="$REPO/data/run-$RUN_ID"; mkdir -p "$D"
-s3 sync "$BUCKET/checkpoints/3b/candidates/$RUN_ID/" "$D/" --exclude "last.ckpt" --exclude "lightning_logs/*"
+LABEL="Fase 3b: ajuste fino del tracker con clips CMU"
+if [[ "$RUN_ID" == *-base ]]; then
+  # Medición de base: el modelo APROBADO, sin entrenar, sobre todos los clips medidos de hoy. Sirve para que las
+  # habilidades nuevas de configs/skills_cmu.yaml entren al checklist aunque ninguna corrida mejore (la tanda 2 del
+  # 2026-11-24 nunca se midió oficialmente). No hay candidato nuevo: promote-run no cambia el modelo aprobado.
+  s3 sync "$BUCKET/checkpoints/3b/approved/" "$D/" --exclude "last.ckpt" --exclude "lightning_logs/*"
+  LABEL="Medición de base: modelo aprobado sin entrenar, todos los clips medidos"
+else
+  s3 sync "$BUCKET/checkpoints/3b/candidates/$RUN_ID/" "$D/" --exclude "last.ckpt" --exclude "lightning_logs/*"
+fi
 [[ -d data/cmu_motions/un_pie ]] || s3 sync "$BUCKET/data/cmu_motions/" data/cmu_motions/
 s3 cp "$BUCKET/reports/runs/$RUN_ID/TRAINED" "$D/trained.json" 2>/dev/null || echo '{}' > "$D/trained.json"
 
@@ -60,7 +70,7 @@ REPEATS=5 WORKERS="${WORKERS:-10}" "$PY" retarget/eval_repeat.py "repeat_$RUN_ID
 echo "== [2/3] clips comparados $(date +%T)"
 MEDIA="$D/media"; rm -rf "$MEDIA"
 WORKERS="${WORKERS:-8}" "$PY" retarget/make_run_report.py --eval "data/cmu_motions/repeat_$RUN_ID.json" --run-id "$RUN_ID" \
-  --label "Fase 3b: ajuste fino del tracker con clips CMU" --media-dir "$MEDIA" --cost "$cost" \
+  --label "$LABEL" --media-dir "$MEDIA" --cost "$cost" \
   --notes "Parte de: $PREV_LABEL. Entrenó $train_min min (pasos acumulados: $steps)." \
   --prev-checkpoint "$PREV_CKPT" --train-status "$D/safe_train.json" --prev-eval "$D/prev_eval.json"
 cp "data/cmu_motions/repeat_$RUN_ID.json" "reports/runs/$RUN_ID/eval.json"
