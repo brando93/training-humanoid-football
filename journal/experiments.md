@@ -116,3 +116,7 @@ Formato de cada entrada:
 - **Por qué no se veía mejora:** el puntaje interno era solo la tasa de éxito, y un clip falla recién si el cuerpo se aleja > 50 cm. No mide la calidad del seguimiento (el checklist pide < 10 cm), y un clip entero tiene que pasar de fallar a lograrse para que cuente.
 - **Cambio:** puntaje = éxito − error medio de posición (m). Bajar 5 mm el error medio vale un clip. Se guarda el detalle de cada evaluación (éxito, error en cm, índices de los clips que fallan). Umbral de mejora: 0,002. La puerta real sigue siendo measure-run en MuJoCo, con rechazo si empeora.
 - **Timeout:** el respaldo duro era TRAIN_MIN + 15 y cortó la evaluación de la época 120 (el arranque de Isaac, ~13 min, cae dentro del proceso). Ahora es + 25; el freno por tiempo de train_safe no cambia.
+
+## 2026-12-06 — Vigilante diario y segundo intento
+- **Cambio:** `watchdog.yml` (23:47 UTC) revisa workflows fallidos, si hubo corrida y con qué resultado, rechazos seguidos (avisa cuando ya se probaron todas las recetas), gasto del mes, PR de corrida sin review hace > 3 días y la puerta de etapa. Escribe un comentario diario en el issue "Estado diario del entrenamiento"; si algo se rompe, menciona a Brandon y el workflow queda en rojo.
+- **Segundo intento:** `daily-train` corre también a las 20:07 UTC y solo lanza si el intento de las 16:07 falló (p. ej. sin capacidad spot, como el 2026-12-04).

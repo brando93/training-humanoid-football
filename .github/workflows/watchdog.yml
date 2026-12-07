@@ -1,0 +1,34 @@
+# Vigilante diario: revisa que el ciclo autónomo funcione y deja un comentario en el issue
+# "Estado diario del entrenamiento" (scripts/ci/watchdog.py). Si algo se rompe, el comentario te menciona
+# y el workflow queda en rojo (GitHub te manda el correo de fallo).
+name: watchdog
+
+on:
+  schedule:
+    - cron: "47 23 * * *" # después de daily-train, measure-run y run-pr
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+  actions: read
+  issues: write
+  pull-requests: read
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::611606529792:role/humanoid-gha-runs
+          aws-region: us-east-1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet pyyaml
+      - run: python scripts/ci/watchdog.py --ci
