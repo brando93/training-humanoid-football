@@ -1,11 +1,11 @@
-# Prueba manual: GitHub Actions asume un rol de AWS por OIDC, sin ningún secreto guardado.
+# Manual test: GitHub Actions assumes an AWS role via OIDC, with no stored secret.
 name: oidc-smoke
 
 on:
   workflow_dispatch:
 
 permissions:
-  id-token: write   # necesario para pedir el token OIDC
+  id-token: write   # required to request the OIDC token
   contents: read
 
 jobs:
@@ -16,5 +16,5 @@ jobs:
         with:
           role-to-assume: arn:aws:iam::611606529792:role/humanoid-gha-smoke
           aws-region: us-east-1
-      - name: ¿Quién soy en AWS?
+      - name: Who am I in AWS?
         run: aws sts get-caller-identity

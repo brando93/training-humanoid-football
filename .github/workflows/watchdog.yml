@@ -1,11 +1,11 @@
-# Vigilante diario: revisa que el ciclo autónomo funcione y deja un comentario en el issue
-# "Estado diario del entrenamiento" (scripts/ci/watchdog.py). Si algo se rompe, el comentario te menciona
-# y el workflow queda en rojo (GitHub te manda el correo de fallo).
+# Daily watchdog: checks that the autonomous loop works and leaves a comment on the issue
+# "Daily training status" (scripts/ci/watchdog.py). If something breaks, the comment mentions you
+# and the workflow goes red (GitHub sends you the failure email).
 name: watchdog
 
 on:
   schedule:
-    - cron: "47 23 * * *" # después de daily-train, measure-run y run-pr
+    - cron: "47 23 * * *" # after daily-train, measure-run and run-pr
   workflow_dispatch:
 
 permissions:

@@ -1,13 +1,13 @@
-# GitHub Actions obtiene credenciales temporales de AWS sin ninguna clave guardada.
-# Cada rol confía solo en este repo y en una rama o evento concreto.
+# GitHub Actions gets temporary AWS credentials without any stored key.
+# Each role trusts only this repo and one specific branch or event.
 
 resource "aws_iam_openid_connect_provider" "github" {
   url            = "https://token.actions.githubusercontent.com"
   client_id_list = ["sts.amazonaws.com"]
 }
 
-# Rol de prueba: sin ningún permiso adjunto. Solo sirve para comprobar que OIDC funciona
-# (sts:GetCallerIdentity no requiere permisos). Solo lo puede asumir un workflow en main.
+# Test role: no permissions attached. It only proves that OIDC works
+# (sts:GetCallerIdentity needs no permissions). Only a workflow on main can assume it.
 data "aws_iam_policy_document" "smoke_trust" {
   statement {
     actions = ["sts:AssumeRoleWithWebIdentity"]

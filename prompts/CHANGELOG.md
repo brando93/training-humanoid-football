@@ -1,33 +1,36 @@
-# Changelog de prompts
+# Prompt changelog
 
-Cada cambio a un prompt se registra aquí: qué cambió, por qué y qué evidencia lo respalda.
+Every change to a prompt is recorded here: what changed, why and what evidence supports it.
+
+## 2026-12-07 (v4.2)
+- The whole repository (code, docs, prompts, configs) is now in English. Brandon is still addressed in Spanish.
 
 ## 2026-11-22 (v4.1)
-- Brandon: antes del balón, el humanoide debe dominar las funciones básicas de un futbolista. La Fase 3
-  (cuerpo: poder hacerlo, hacerlo cuando se pide, robustez) pasa antes de la Fase F (física del balón).
+- Brandon: before the ball, the humanoid must master a football player's basic skills. Phase 3
+  (body: can do it, does it on command, robustness) comes before Phase F (ball physics).
 
 ## 2026-11-22 (v4)
-- `project_brief.md` v4: prioridad de Brandon → primero funcionalidad con balón y física realista,
-  después realismo visual y Unreal. Nueva Fase F (física del balón) antes de las habilidades con balón;
-  Unreal pasa a la Fase 6. Métricas funcionales por nivel (B0–B9) en vez de "100%".
-- Evidencia: el tracker preentrenado ya funciona en MuJoCo (10/10 clips), así que el cuello de botella
-  es el balón, no el cuerpo.
+- `project_brief.md` v4: Brandon's priority → first functionality with the ball and realistic physics,
+  then visual realism and Unreal. New Phase F (ball physics) before ball skills;
+  Unreal moves to Phase 6. Functional metrics per level (B0–B9) instead of "100%".
+- Evidence: the pretrained tracker already works in MuJoCo (10/10 clips), so the bottleneck
+  is the ball, not the body.
 
 ## 2026-11-22 (v3.1)
-- `project_brief.md` v3.1: precios spot reales (g6.2xlarge ~$0,75/h, no ~$0,45) y opción g4dn.2xlarge;
-  regla de comprobar siempre el costo; verificar la documentación actual de herramientas externas;
-  las licencias las acepta Brandon; sección "Estado actual" que apunta a `docs/plan.md`.
-- `CLAUDE.md`: reglas de costo y licencias, datos actualizados (BONES-SEED en lugar de AMASS), comandos de AMI.
-- Evidencia: medición de precios spot del 2026-11-22 y los fallos del build de la AMI (ver `docs/plan.md`).
+- `project_brief.md` v3.1: real spot prices (g6.2xlarge ~$0.75/h, not ~$0.45) and the g4dn.2xlarge option;
+  rule to always check cost; verify current documentation of external tools;
+  Brandon accepts licenses; "Current status" section pointing to `docs/plan.md`.
+- `CLAUDE.md`: cost and license rules, updated data (BONES-SEED instead of AMASS), AMI commands.
+- Evidence: spot price measurement of 2026-11-22 and the AMI build failures (see `docs/plan.md`).
 
 ## 2026-11-22 (v3)
-- `project_brief.md` v3: el objetivo final pasa a ser un minijuego hiperrealista en Unreal Engine 5.
-  Base cambia de SMPL/MaskedMimic (checkpoint ya no publicado, licencia no comercial) a Anatomical SOMA
-  + prior GPC. Runtime: MuJoCo embebido en Unreal, políticas ONNX vía NNE, compuerta de validación en
-  MuJoCo. Nuevas fases 2.5 (spike de runtime en Unreal) y 7–8 (vertical slice y empaquetado).
-- `docs/plan.md` v3 con la arquitectura del juego y las métricas de "se siente como juego".
+- `project_brief.md` v3: the end goal becomes a hyper-realistic mini-game in Unreal Engine 5.
+  The base moves from SMPL/MaskedMimic (checkpoint no longer published, non-commercial license) to Anatomical SOMA
+  + GPC prior. Runtime: MuJoCo embedded in Unreal, ONNX policies via NNE, validation gate in
+  MuJoCo. New phases 2.5 (Unreal runtime spike) and 7–8 (vertical slice and packaging).
+- `docs/plan.md` v3 with the game architecture and the "feels like a game" metrics.
 
 ## 2026-11-22
-- `project_brief.md` v2: prompt maestro con base en ProtoMotions, escalera de habilidades motoras y
-  con balón, infraestructura AWS autónoma con tope de $50 y ciclo de revisión con Claude.
-- `CLAUDE.md` v1: reglas del agente (fases con aprobación, presupuesto, cero secretos, cuenta AWS correcta).
+- `project_brief.md` v2: master prompt based on ProtoMotions, a ladder of motor and
+  ball skills, autonomous AWS infrastructure with a $50 cap and a review loop with Claude.
+- `CLAUDE.md` v1: agent rules (phases with approval, budget, zero secrets, correct AWS account).

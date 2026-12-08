@@ -1,11 +1,11 @@
-# Red mínima y gratis: VPC con subredes públicas, SIN NAT Gateway (ahorra ~$33/mes).
-# La instancia GPU sale a internet por el Internet Gateway con una IP pública temporal
-# (solo cobra mientras la instancia corre) y no acepta ninguna conexión entrante.
-# Costo fijo de todo este archivo: $0.
+# Minimal, free network: VPC with public subnets, NO NAT Gateway (saves ~$33/month).
+# The GPU instance reaches the internet through the Internet Gateway with a temporary public IP
+# (billed only while the instance runs) and accepts no inbound connections.
+# Fixed cost of this whole file: $0.
 
 locals {
-  # Varias zonas = más pools de capacidad spot donde buscar GPU.
-  # us-east-1f (2026-11-25): la g6.2xlarge spot suele ser la más barata ahí (~$0,70 vs ~$0,82). us-east-1e no ofrece g6.
+  # Several zones = more spot capacity pools to search for GPUs.
+  # us-east-1f (2026-11-25): g6.2xlarge spot is usually cheapest there (~$0.70 vs ~$0.82). us-east-1e does not offer g6.
   azs = ["us-east-1a", "us-east-1b", "us-east-1c", "us-east-1d", "us-east-1f"]
 }
 
@@ -45,8 +45,8 @@ resource "aws_route_table_association" "public" {
   route_table_id = aws_route_table.public.id
 }
 
-# Endpoint gateway de S3: el tráfico a S3 no pasa por internet. Es gratis
-# (los endpoints "interface" sí cobran ~$7/mes cada uno; no usamos ninguno).
+# S3 gateway endpoint: S3 traffic does not go over the internet. It is free
+# ("interface" endpoints do cost ~$7/month each; we use none).
 resource "aws_vpc_endpoint" "s3" {
   vpc_id            = aws_vpc.main.id
   service_name      = "com.amazonaws.${var.region}.s3"
@@ -55,14 +55,14 @@ resource "aws_vpc_endpoint" "s3" {
   tags              = { Name = "humanoid-s3" }
 }
 
-# El security group por defecto de la VPC queda sin reglas, para que nada lo use por accidente.
+# The VPC's default security group has no rules, so nothing uses it by accident.
 resource "aws_default_security_group" "default" {
   vpc_id = aws_vpc.main.id
   tags   = { Name = "humanoid-default-locked" }
 }
 
-# Security group de la instancia de entrenamiento: CERO puertos de entrada (sin SSH).
-# Se entra con SSM Session Manager, que funciona por conexión saliente.
+# Training instance security group: ZERO inbound ports (no SSH).
+# Access is via SSM Session Manager, which works over an outbound connection.
 resource "aws_security_group" "trainer" {
   name        = "humanoid-trainer"
   description = "Instancia GPU: sin entrada, salida HTTPS/HTTP para S3, SSM, NGC y paquetes"

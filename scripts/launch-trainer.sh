@@ -1,28 +1,28 @@
 #!/usr/bin/env bash
-# Lanza UNA instancia GPU spot con el launch template humanoid-trainer, probando zonas hasta encontrar capacidad.
-# La plantilla ya trae: spot one-time, terminar al apagar, apagado forzado a los 90 min, disco que se borra.
-# Uso: scripts/launch-trainer.sh g6.2xlarge          -> instancia vacía (pruebas), imprime el instance-id
-#      scripts/launch-trainer.sh g6.2xlarge --run    -> corrida diaria (scripts/remote/userdata-train.sh)
-#      CODE_KEY=code/dev/x.tar.gz ... --run           -> corrida con un paquete de código distinto de main
-#      RUN_MODE=preflight TRAIN_MIN=8 ... --run        -> prueba corta en GPU (curva + KL, sin medir ni grabar)
-#      RECIPE=tasa_5x_menor ... --run                    -> fuerza una receta de configs/recipes.yaml
+# Launches ONE spot GPU instance from the humanoid-trainer launch template, trying zones until it finds capacity.
+# The template already sets: one-time spot, terminate on shutdown, forced shutdown at 90 min, ephemeral disk.
+# Usage: scripts/launch-trainer.sh g6.2xlarge          -> empty instance (tests), prints the instance-id
+#        scripts/launch-trainer.sh g6.2xlarge --run    -> daily run (scripts/remote/userdata-train.sh)
+#        CODE_KEY=code/dev/x.tar.gz ... --run           -> run with a code package other than main
+#        RUN_MODE=preflight TRAIN_MIN=8 ... --run        -> short GPU test (curve + KL, no measuring or recording)
+#        RECIPE=lr_5x_lower ... --run                    -> forces a recipe from configs/recipes.yaml
 set -euo pipefail
-TYPE="${1:?tipo de instancia, ej. g6.2xlarge}"
+TYPE="${1:?instance type, e.g. g6.2xlarge}"
 MODE="${2:-}"
 P=(--profile humanoid --region us-east-1)
-[[ "${GITHUB_ACTIONS:-}" == "true" ]] && P=(--region us-east-1)  # en Actions: credenciales OIDC
+[[ "${GITHUB_ACTIONS:-}" == "true" ]] && P=(--region us-east-1)  # in Actions: OIDC credentials
 "$(dirname "$0")/check-aws-account.sh" >/dev/null
-# Freno de costos (infra/guard/cost_guard.py): si está activo, no se lanza nada.
+# Cost guard (infra/guard/cost_guard.py): if active, nothing is launched.
 if b=$(aws ssm get-parameter "${P[@]}" --name /humanoid/guard/blocked --query Parameter.Value --output text 2>/dev/null); then
-  echo "FRENO DE COSTOS ACTIVO: $b" >&2
-  echo "El bloqueo diario se levanta solo mañana (UTC). Para levantarlo a mano: aws ssm delete-parameter --name /humanoid/guard/blocked --profile humanoid" >&2
+  echo "COST GUARD ACTIVE: $b" >&2
+  echo "The daily block lifts by itself tomorrow (UTC). To lift it by hand: aws ssm delete-parameter --name /humanoid/guard/blocked --profile humanoid" >&2
   exit 2
 fi
 aws s3 cp s3://humanoid-artifacts-611606529792/guard/ledger.json - "${P[@]}" 2>/dev/null \
-  | jq -r '.summary | "Gasto GPU hoy $\(.gpu_today_usd) | mes $\(.gpu_month_usd) | factura $\(.bill_month_usd)"' >&2 || true
+  | jq -r '.summary | "GPU spend today $\(.gpu_today_usd) | month $\(.gpu_month_usd) | bill $\(.bill_month_usd)"' >&2 || true
 running=$(aws ec2 describe-instances "${P[@]}" --filters Name=tag:Name,Values=humanoid-trainer \
   Name=instance-state-name,Values=pending,running --query 'length(Reservations[].Instances[])' --output text)
-[[ "$running" == "0" ]] || { echo "Ya hay $running instancia(s) humanoid-trainer corriendo; no lanzo otra." >&2; exit 1; }
+[[ "$running" == "0" ]] || { echo "$running humanoid-trainer instance(s) already running; not launching another." >&2; exit 1; }
 ERR=$(mktemp); UD=$(mktemp); trap 'rm -f "$ERR" "$UD"' EXIT
 UD_ARGS=()
 if [[ "$MODE" == "--run" ]]; then
@@ -34,18 +34,18 @@ if [[ "$MODE" == "--run" ]]; then
   UD_ARGS=(--user-data "file://$UD")
 fi
 SG=$(aws ec2 describe-security-groups "${P[@]}" --filters Name=group-name,Values=humanoid-trainer --query 'SecurityGroups[0].GroupId' --output text)
-# Zonas ordenadas por precio spot actual de este tipo.
+# Zones sorted by the current spot price of this type.
 mapfile -t AZS < <(aws ec2 describe-spot-price-history "${P[@]}" --instance-types "$TYPE" --product-descriptions Linux/UNIX \
   --start-time "$(date -u +%Y-%m-%dT%H:%M:%S)" --query 'SpotPriceHistory[].[SpotPrice,AvailabilityZone]' --output text | sort -n | awk '{print $2}')
 for az in "${AZS[@]}"; do
   SUB=$(aws ec2 describe-subnets "${P[@]}" --filters "Name=tag:Name,Values=humanoid-public-$az" --query 'Subnets[0].SubnetId' --output text)
   [[ "$SUB" == "None" ]] && continue
-  # shellcheck disable=SC2016  # $Latest es literal: la versión más reciente de la plantilla
+  # shellcheck disable=SC2016  # $Latest is literal: the latest template version
   if id=$(aws ec2 run-instances "${P[@]}" --launch-template 'LaunchTemplateName=humanoid-trainer,Version=$Latest' \
       --instance-type "$TYPE" "${UD_ARGS[@]}" --network-interfaces "DeviceIndex=0,SubnetId=$SUB,Groups=$SG,AssociatePublicIpAddress=true,DeleteOnTermination=true" \
       --query 'Instances[0].InstanceId' --output text 2>"$ERR"); then
-    echo "Lanzada $id ($TYPE) en $az" >&2; echo "$id"; exit 0
+    echo "Launched $id ($TYPE) in $az" >&2; echo "$id"; exit 0
   fi
   echo "$az: $(grep -oE '\(([A-Za-z]+)\)' "$ERR" | head -1)" >&2
 done
-echo "Sin capacidad spot de $TYPE en ninguna zona con subred." >&2; exit 1
+echo "No $TYPE spot capacity in any zone with a subnet." >&2; exit 1

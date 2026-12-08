@@ -1,54 +1,54 @@
-# Licencias y aceptaciones
+# Licenses and acceptances
 
-## EULA de NVIDIA Isaac Sim (la acepta Brandon, no el agente)
-Isaac Sim pide aceptar su licencia la primera vez que arranca. La AMI **no** la acepta al construirse.
+## NVIDIA Isaac Sim EULA (accepted by Brandon, never by the agent)
+Isaac Sim asks for its license to be accepted the first time it starts. The AMI does **not** accept it at build time.
 
-1. Después del primer build de la AMI, el agente extrae el texto de la licencia del paquete instalado
-   y te lo muestra (o léelo en la documentación oficial de Isaac Sim).
-2. Si estás de acuerdo, guarda tu aceptación (comando para ti, no para el agente):
+1. After the first AMI build, the agent extracts the license text from the installed package
+   and shows it to you (or read it in the official Isaac Sim documentation).
+2. If you agree, store your acceptance (a command for you, not for the agent):
    ```bash
    aws ssm put-parameter --name /humanoid/isaacsim/eula_accepted --type String --value yes --profile humanoid
    ```
-3. `/opt/humanoid/env.sh` en la instancia solo exporta `OMNI_KIT_ACCEPT_EULA=YES` si ese parámetro vale `yes`.
-   Para retirar la aceptación: `aws ssm delete-parameter --name /humanoid/isaacsim/eula_accepted --profile humanoid`.
+3. `/opt/humanoid/env.sh` on the instance only exports `OMNI_KIT_ACCEPT_EULA=YES` when that parameter is `yes`.
+   To withdraw the acceptance: `aws ssm delete-parameter --name /humanoid/isaacsim/eula_accepted --profile humanoid`.
 
-### Qué implica para este proyecto (resumen propio, no sustituye leer el texto)
-La licencia de Isaac Sim 6.0.0.1 es el **NVIDIA Omniverse License Agreement** (archivo `isaacsim/LICENSE.txt`
-del paquete `isaacsim-kernel`). Puntos que nos afectan:
-- Un individuo puede usarlo **también con fines comerciales**, colaborando con como máximo una persona más
-  sin comprar licencias de suscripción.
-- **No se puede redistribuir** Isaac Sim (ni copias en repositorios públicos). Por eso:
-  - la AMI `humanoid-trainer-*` debe quedarse **privada** (nunca compartirla ni hacerla pública);
-  - el repo no incluye ningún archivo de Isaac Sim.
-- Lo que generamos con él (videos, capturas, modelos y assets propios) sí se puede distribuir. Las políticas
-  entrenadas corren en el juego con MuJoCo, **sin Isaac Sim dentro del juego**.
-- No se permite hacer ingeniería inversa ni quitar avisos de copyright.
+### What it means for this project (our own summary, not a substitute for reading the text)
+The Isaac Sim 6.0.0.1 license is the **NVIDIA Omniverse License Agreement** (file `isaacsim/LICENSE.txt`
+in the `isaacsim-kernel` package). Points that affect us:
+- An individual may use it **for commercial purposes too**, collaborating with at most one other person
+  without buying subscription licenses.
+- Isaac Sim **may not be redistributed** (including copies in public repositories). Therefore:
+  - the `humanoid-trainer-*` AMI must stay **private** (never share it or make it public);
+  - the repo contains no Isaac Sim files.
+- What we produce with it (videos, captures, our own models and assets) may be distributed. Trained
+  policies run in the game on MuJoCo, **with no Isaac Sim inside the game**.
+- Reverse engineering and removing copyright notices are not allowed.
 
-## Componentes y uso en un juego comercial
+## Components and use in a commercial game
 
-| Componente | Licencia | ¿Juego comercial? |
+| Component | License | Commercial game? |
 |---|---|---|
-| ProtoMotions, MuJoCo, SOMA-X (código) | Apache-2.0 | Sí |
-| Isaac Lab | BSD-3 (código); Isaac Sim con EULA propia | Solo se usa para entrenar, no va dentro del juego |
-| Checkpoints de NVIDIA (tracker, prior GPC) | NVIDIA Open Model License | Parece que sí, con aviso de licencia y guardrails. **Verificar el texto completo** |
-| BONES-SEED (dataset crudo) | Licencia propia de Bones Studio | **Solo para elegibles**: (i) instituciones académicas sin fines de lucro, excluyendo a quien trabaje para una empresa comercial, o (ii) *Qualifying Startup* = empresa comercial con < US$1M de ingresos anuales. Un particular sin empresa no está cubierto. Ver nota abajo |
-| AMASS / SMPL | No comercial | No: no se usan |
-| Mocap propio (GVHMR) | Nuestro | Sí |
-| Unreal Engine 5 | EULA de Epic | Gratis hasta US$1M de ingresos brutos por producto; luego 5% |
+| ProtoMotions, MuJoCo, SOMA-X (code) | Apache-2.0 | Yes |
+| Isaac Lab | BSD-3 (code); Isaac Sim under its own EULA | Used only for training, not shipped in the game |
+| NVIDIA checkpoints (tracker, GPC prior) | NVIDIA Open Model License | Appears so, with license notice and guardrails. **Verify the full text** |
+| BONES-SEED (raw dataset) | Bones Studio's own license | **Eligible users only**: (i) non-profit academic institutions, excluding anyone working for a commercial company, or (ii) *Qualifying Startup* = commercial company with < US$1M annual revenue. An individual without a company is not covered. See note below |
+| AMASS / SMPL | Non-commercial | No: not used |
+| Own mocap (GVHMR) | Ours | Yes |
+| Unreal Engine 5 | Epic EULA | Free up to US$1M gross revenue per product; 5% after that |
 
-Para prototipo y portafolio todo sirve. Antes de vender: confirmar la NVIDIA Open Model License,
-obtener licencia comercial de BONES-SEED o reentrenar con mocap propio.
-No es asesoría legal.
+For a prototype and portfolio everything works. Before selling: confirm the NVIDIA Open Model License,
+get a commercial BONES-SEED license or retrain on our own mocap.
+This is not legal advice.
 
-## Nota sobre BONES-SEED (2026-11-22)
-Al leer la licencia (`third_party/bones-seed/LICENSE.md`, pública) se encontró una **cláusula de elegibilidad**:
-quien no sea Usuario Académico ni *Qualifying Startup* no recibe ningún derecho y no debe acceder, descargar ni
-usar el dataset. Brandon es un particular y empleado de una empresa comercial, así que probablemente **no es
-elegible** salvo que actúe a través de una empresa propia con < US$1M de ingresos. Hugging Face devolvió 403
-(acceso no aprobado): **no se descargó ningún dato del dataset**, solo la licencia y el README públicos.
-Decisión pendiente de Brandon. Mientras tanto no se usa BONES-SEED crudo.
+## Note on BONES-SEED (2026-11-22)
+Reading the license (`third_party/bones-seed/LICENSE.md`, public) revealed an **eligibility clause**:
+anyone who is neither an Academic User nor a *Qualifying Startup* receives no rights and must not access, download or
+use the dataset. Brandon is an individual employed by a commercial company, so he is probably **not
+eligible** unless he acts through a company of his own with < US$1M revenue. Hugging Face returned 403
+(access not approved): **no dataset data was downloaded**, only the public license and README.
+Decision pending from Brandon. Until then raw BONES-SEED is not used.
 
-- Los checkpoints de NVIDIA (entrenados con BONES-SEED) se usan bajo la NVIDIA Open Model License; su model card
-  aclara que esa licencia no da derechos sobre los datos de entrenamiento.
-- Los clips de ejemplo `*_bones_seed_mini.pt` que vienen en el repo de ProtoMotions derivan de BONES-SEED; sus
-  términos no están claros. Se usaron solo para evaluar en local.
+- The NVIDIA checkpoints (trained on BONES-SEED) are used under the NVIDIA Open Model License; their model card
+  states that license grants no rights over the training data.
+- The sample clips `*_bones_seed_mini.pt` shipped in the ProtoMotions repo derive from BONES-SEED; their
+  terms are unclear. They were used only for local evaluation.

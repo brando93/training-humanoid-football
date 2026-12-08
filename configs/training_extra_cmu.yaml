@@ -1,7 +1,7 @@
-# Clips de CMU que SOLO se usan para entrenar en GPU (no se miden ni se graban): más variedad de lo mismo
-# que mide el checklist, para que el modelo practique "hasta que le sobre" sin alargar la medición.
-# Mismo formato que configs/skills_cmu.yaml. Se convierten a data/cmu_motions_extra/ y los empaqueta
-# retarget/pack_training_set.py junto con los clips medidos. Sin sujeto 143 (niño).
+# CMU clips used ONLY for GPU training (not measured or recorded): more variety of what the checklist
+# measures, so the model practices "until it has plenty to spare" without lengthening the measurement.
+# Same format as configs/skills_cmu.yaml. They are converted to data/cmu_motions_extra/ and packed by
+# retarget/pack_training_set.py together with the measured clips. No subject 143 (child).
 extra:
   caminar: [7_02, 7_03, 7_06, 8_02, 8_03, 8_06, 35_02, 35_03, 35_04, 35_05, 35_06, 35_07, 35_08, 16_16, 16_21, 16_22, 91_29, 91_31, 91_34, 141_19]
   caminar_girando: [69_06, 69_07, 69_08, 69_09, 69_10, 69_11, 69_12, 69_21, 69_22, 69_23, 69_25, 69_26, 69_27, 69_29, 69_30, 69_31, 69_32, 69_33, 16_18, 16_20, 16_27, 16_28, 16_29, 16_30, 104_27]

@@ -1,5 +1,5 @@
 variable "account_id" {
-  description = "Cuenta AWS personal del proyecto. El provider se niega a operar en otra."
+  description = "The project's personal AWS account. The provider refuses to operate in any other."
   type        = string
   default     = "611606529792"
 }
@@ -10,16 +10,16 @@ variable "region" {
 }
 
 variable "github_repo" {
-  description = "Repositorio (owner/name) en el que confían los roles OIDC."
+  description = "Repository (owner/name) trusted by the OIDC roles."
   type        = string
   default     = "brando93/training-humanoid-football"
 }
 
-# El repo usa subjects OIDC inmutables: el claim `sub` incluye los IDs numéricos
-# del dueño y del repo, así que un repo renombrado o recreado con el mismo nombre no coincide.
-# Ver: gh api repos/brando93/training-humanoid-football/actions/oidc/customization/sub
+# The repo uses immutable OIDC subjects: the `sub` claim includes the numeric IDs
+# of the owner and the repo, so a renamed repo or one recreated with the same name does not match.
+# See: gh api repos/brando93/training-humanoid-football/actions/oidc/customization/sub
 variable "github_sub_prefix" {
-  description = "Prefijo del claim sub de los tokens OIDC de este repo."
+  description = "Prefix of the sub claim of this repo's OIDC tokens."
   type        = string
   default     = "repo:brando93@45773752/training-humanoid-football@1467320856"
 }

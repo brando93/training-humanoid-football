@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Entorno de medición en un runner Ubuntu de GitHub Actions (CPU, sin GPU): ProtoMotions @13de0ccc con el tracker
-# de NVIDIA (Git LFS, solo los archivos que se usan) y las mismas versiones que el entorno local (phase0_basics/uv.lock),
-# pero con torch de CPU (sin los ~3 GB de CUDA). Render offscreen con EGL de Mesa.
+# Measurement environment on a GitHub Actions Ubuntu runner (CPU, no GPU): ProtoMotions @13de0ccc with the NVIDIA
+# tracker (Git LFS, only the files in use) and the same versions as the local environment (phase0_basics/uv.lock),
+# but with CPU torch (without the ~3 GB of CUDA). Offscreen rendering with Mesa EGL.
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"; cd "$REPO"
 PM_COMMIT=13de0ccc
@@ -24,5 +24,5 @@ torch_ver=$(cd phase0_basics && uv export --frozen --group protomotions --no-has
 VIRTUAL_ENV=.venv-ci uv pip install -q "torch==$torch_ver" --index-url https://download.pytorch.org/whl/cpu
 ( cd phase0_basics && uv export --frozen --group protomotions --no-hashes --no-emit-project ) \
   | grep -vE '^(torch|torchvision|torchaudio|triton|cuda-[a-z-]+|nvidia-[a-z0-9-]+)==' | grep -vE '^\s*#' > /tmp/req-ci.txt
-( cd phase0_basics && VIRTUAL_ENV=../.venv-ci uv pip install -q --no-deps -r /tmp/req-ci.txt )  # lista completa del lock: no re-resuelve (no trae torch CUDA)
+( cd phase0_basics && VIRTUAL_ENV=../.venv-ci uv pip install -q --no-deps -r /tmp/req-ci.txt )  # full list from the lock: no re-resolving (no CUDA torch)
 .venv-ci/bin/python -c "import torch, mujoco, protomotions; print('torch', torch.__version__, '| mujoco', mujoco.__version__)"

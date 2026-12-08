@@ -1,13 +1,13 @@
-"""Freno de costos del proyecto (Lambda, cada 10 min).
+"""Project cost guard (Lambda, every 10 min).
 
-Registra cada instancia GPU de la cuenta (familias g* y p*, o con Name=humanoid-trainer) en s3://<bucket>/guard/ledger.json con su
-tiempo encendida y su precio spot, y TERMINA todas si se cumple cualquiera de estas condiciones:
-  - una instancia lleva más de MAX_RUN_MIN minutos encendida;
-  - el gasto estimado de GPU del día (UTC) supera DAILY_CAP_USD;
-  - la factura real del mes (AWS Budgets) llega a MONTH_STOP_USD.
-Al frenar por gasto, escribe el parámetro SSM /humanoid/guard/blocked con el motivo; el lanzador
-(scripts/launch-trainer.sh) se niega a lanzar mientras exista. El bloqueo diario se levanta solo al
-cambiar el día; el mensual lo levanta Brandon borrando el parámetro.
+Records every GPU instance in the account (g* and p* families, or Name=humanoid-trainer) in s3://<bucket>/guard/ledger.json with its
+uptime and spot price, and TERMINATES them all if any of these conditions holds:
+  - an instance has been running for more than MAX_RUN_MIN minutes;
+  - the estimated GPU spend for the day (UTC) exceeds DAILY_CAP_USD;
+  - the month's actual bill (AWS Budgets) reaches MONTH_STOP_USD.
+When stopping for spend, it writes the SSM parameter /humanoid/guard/blocked with the reason; the launcher
+(scripts/launch-trainer.sh) refuses to launch while it exists. The daily block lifts by itself when
+the day changes; Brandon lifts the monthly one by deleting the parameter.
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ DAILY_CAP = float(os.environ.get("DAILY_CAP_USD", "3"))
 MONTH_STOP = float(os.environ.get("MONTH_STOP_USD", "45"))
 KEY = "guard/ledger.json"
 PARAM = "/humanoid/guard/blocked"
-# Si no se puede leer el precio spot, se asume el bajo demanda (peor caso).
+# If the spot price cannot be read, on-demand is assumed (worst case).
 FALLBACK_PRICE = {"g4dn.xlarge": 0.526, "g4dn.2xlarge": 0.752, "g6.xlarge": 0.805, "g6.2xlarge": 0.978}
 
 ec2 = boto3.client("ec2")
@@ -85,9 +85,9 @@ def handler(event=None, context=None) -> dict:
         })
         e["last_seen"] = now.isoformat()
         e["hours"] = round((now - datetime.fromisoformat(e["launch"])).total_seconds() / 3600, 3)
-        # +10 min: la instancia pudo seguir viva hasta el siguiente chequeo.
+        # +10 min: the instance may have stayed alive until the next check.
         e["cost_usd"] = round((e["hours"] + 1 / 6) * e["price_h"], 3)
-    # Ledger solo del mes en curso.
+    # Ledger for the current month only.
     month = today[:7]
     led["instances"] = {k: v for k, v in led["instances"].items() if v["launch"][:7] == month}
     led["events"] = [x for x in led["events"] if x["t"][:7] == month]
@@ -98,22 +98,22 @@ def handler(event=None, context=None) -> dict:
     for i in running:
         mins = (now - i["LaunchTime"]).total_seconds() / 60
         if mins > MAX_RUN_MIN:
-            reasons.append(f"{i['InstanceId']} lleva {mins:.0f} min (> {MAX_RUN_MIN:.0f})")
+            reasons.append(f"{i['InstanceId']} has run {mins:.0f} min (> {MAX_RUN_MIN:.0f})")
     if day_cost > DAILY_CAP:
-        reasons.append(f"daily:{today}: GPU hoy ${day_cost:.2f} > ${DAILY_CAP:.2f}")
+        reasons.append(f"daily:{today}: GPU today ${day_cost:.2f} > ${DAILY_CAP:.2f}")
     actual = None
     try:
         actual = month_actual()
         if actual >= MONTH_STOP:
-            reasons.append(f"month:{month}: factura ${actual:.2f} >= ${MONTH_STOP:.2f}")
+            reasons.append(f"month:{month}: bill ${actual:.2f} >= ${MONTH_STOP:.2f}")
     except Exception as exc:  # noqa: BLE001
-        led["events"].append({"t": now.isoformat(), "warn": f"no se pudo leer el presupuesto: {exc}"})
+        led["events"].append({"t": now.isoformat(), "warn": f"could not read the budget: {exc}"})
 
-    # Bloqueo diario vencido: se levanta solo al cambiar el día.
+    # Expired daily block: lifts by itself when the day changes.
     b = blocked()
     if b and b.startswith("daily:") and not b.startswith(f"daily:{today}"):
         ssm.delete_parameter(Name=PARAM)
-        led["events"].append({"t": now.isoformat(), "action": "desbloqueo diario", "was": b})
+        led["events"].append({"t": now.isoformat(), "action": "daily unblock", "was": b})
 
     terminated = []
     if reasons:
@@ -122,7 +122,7 @@ def handler(event=None, context=None) -> dict:
             ec2.terminate_instances(InstanceIds=terminated)
         spend = [r for r in reasons if r.startswith(("daily:", "month:"))]
         if spend:
-            block(spend[-1])  # el mensual (si existe) es el último y el más fuerte
+            block(spend[-1])  # the monthly one (if any) is last and strongest
         led["events"].append({"t": now.isoformat(), "action": "freno", "reasons": reasons, "terminated": terminated})
 
     led["summary"] = {"t": now.isoformat(), "gpu_today_usd": round(day_cost, 2), "gpu_month_usd": round(month_gpu, 2),

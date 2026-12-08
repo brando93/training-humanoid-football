@@ -1,10 +1,10 @@
-# AMI de entrenamiento: Deep Learning Base (driver NVIDIA + Docker) + Isaac Lab fijado + ProtoMotions + MuJoCo.
+# Training AMI: Deep Learning Base (NVIDIA driver + Docker) + pinned Isaac Lab + ProtoMotions + MuJoCo.
 #
-# Se construye en una instancia CPU spot barata (~$0,13/h): no hace falta GPU para instalar.
-# Conexión por SSM Session Manager: la instancia de build no abre ningún puerto de entrada.
+# Built on a cheap CPU spot instance (~$0.13/h): no GPU is needed to install.
+# Connection via SSM Session Manager: the build instance opens no inbound port.
 #
-# Uso:  make ami          (desde la raíz del repo)
-# Costo: build ~$0,20; snapshot de la AMI ~$3/mes (se conserva solo la más reciente).
+# Usage:  make ami          (from the repo root)
+# Cost: build ~$0.20; AMI snapshot ~$3/month (only the latest is kept).
 
 packer {
   required_plugins {
@@ -21,25 +21,25 @@ variable "region" {
 }
 
 variable "subnet_id" {
-  description = "Subred pública del stack base (us-east-1a)."
+  description = "Public subnet of the base stack (us-east-1a)."
   type        = string
   default     = "subnet-0481604e496f70b73"
 }
 
 variable "security_group_id" {
-  description = "SG humanoid-trainer: sin entrada, solo salida."
+  description = "humanoid-trainer SG: no inbound, outbound only."
   type        = string
   default     = "sg-0f70aac02b253aa4c"
 }
 
 variable "isaaclab_commit" {
-  description = "Commit de Isaac Lab fijado por la documentación de ProtoMotions (Isaac Sim 6.0)."
+  description = "Isaac Lab commit pinned by the ProtoMotions documentation (Isaac Sim 6.0)."
   type        = string
   default     = "4ecd0b036da19ff6ad2bb4d621f886b63e9f6db8"
 }
 
 variable "protomotions_commit" {
-  description = "Commit de ProtoMotions (main del 2026-11-10: Anatomical SOMA GPC prior)."
+  description = "ProtoMotions commit (main as of 2026-11-10: Anatomical SOMA GPC prior)."
   type        = string
   default     = "13de0cccd06f53ce5c9cf9ec7d1932c7da73610f"
 }
@@ -65,7 +65,7 @@ source "amazon-ebs" "trainer" {
     most_recent = true
   }
 
-  # Build en CPU spot: elige el tipo más barato disponible.
+  # Build on CPU spot: picks the cheapest available type.
   spot_instance_types = ["m7i.2xlarge", "m6i.2xlarge", "m7i-flex.2xlarge", "c7i.2xlarge"]
   spot_price          = "auto"
 
@@ -85,7 +85,7 @@ source "amazon-ebs" "trainer" {
     http_put_response_hop_limit = 2
   }
 
-  # El primer snapshot de ~70 GB tarda ~40 min; el límite por defecto (~30 min) se queda corto.
+  # The first ~70 GB snapshot takes ~40 min; the default limit (~30 min) is too short.
   aws_polling {
     delay_seconds = 30
     max_attempts  = 180

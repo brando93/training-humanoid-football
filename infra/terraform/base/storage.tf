@@ -1,15 +1,15 @@
-# Un solo bucket para todos los artefactos del proyecto, separado por prefijos:
-#   code/latest.tar.gz        código publicado por GitHub Actions (se sobrescribe en cada merge)
-#   code/releases/<sha>.tar.gz historial de código (expira a los 30 días)
-#   data/                     mocap con licencia (AMASS, SMPL) y clips propios: no expira
-#   checkpoints/latest/       último checkpoint de cada experimento: no expira
-#   checkpoints/history/      checkpoints intermedios (expiran a los 14 días)
-#   reports/                  reportes diarios: métricas, gráficas, HTML (expiran a los 180 días)
-#   reports/videos/           videos demo (expiran a los 45 días)
-#   logs/                     logs de las corridas (expiran a los 30 días)
+# A single bucket for all project artifacts, split by prefix:
+#   code/latest.tar.gz        code published by GitHub Actions (overwritten on every merge)
+#   code/releases/<sha>.tar.gz code history (expires after 30 days)
+#   data/                     licensed mocap and our own clips: does not expire
+#   checkpoints/latest/       latest checkpoint of each experiment: does not expire
+#   checkpoints/history/      intermediate checkpoints (expire after 14 days)
+#   reports/                  daily reports: metrics, charts, HTML (expire after 180 days)
+#   reports/videos/           demo videos (expire after 45 days)
+#   logs/                     run logs (expire after 30 days)
 #
-# Sin versionado (duplicaría el costo de los checkpoints) y cifrado SSE-S3 (gratis).
-# Costo: $0,023 por GB al mes. Con las expiraciones, se espera que quede por debajo de ~30 GB (~$0,70/mes).
+# No versioning (it would double the checkpoint cost) and SSE-S3 encryption (free).
+# Cost: $0.023 per GB per month. With the expirations it should stay under ~30 GB (~$0.70/month).
 
 resource "aws_s3_bucket" "artifacts" {
   bucket = "humanoid-artifacts-${var.account_id}"

@@ -1,18 +1,18 @@
-"""Lector de CMU Motion Capture (ASF/AMC) con cinemática directa.
+"""CMU Motion Capture (ASF/AMC) reader with forward kinematics.
 
-ASF describe el esqueleto (huesos, dirección, largo, ejes, grados de libertad).
-AMC trae, por cuadro, la traslación de la raíz y los ángulos (en grados) de cada hueso.
+ASF describes the skeleton (bones, direction, length, axes, degrees of freedom).
+AMC gives, per frame, the root translation and the angles (in degrees) of each bone.
 
-Convenciones de CMU (verificadas en los .asf): X = izquierda del sujeto, Y = arriba, Z = adelante;
-unidades de largo = pulgadas / 0.45 (`:units length 0.45`); 120 cuadros por segundo.
+CMU conventions (verified in the .asf files): X = subject's left, Y = up, Z = forward;
+length units = inches / 0.45 (`:units length 0.45`); 120 frames per second.
 
-Salida: posición mundial del EXTREMO de cada hueso (y de la raíz) en metros, en el marco de
-Anatomical SOMA: X = adelante, Y = izquierda, Z = arriba.
+Output: world position of the END of each bone (and of the root) in meters, in the
+Anatomical SOMA frame: X = forward, Y = left, Z = up.
 
-Fórmula estándar ASF/AMC (la misma del parser de referencia de CMU):
-    C = euler_xyz(axis); L_hueso = C · euler_dofs(cuadro) · C⁻¹
-    R_mundo(hueso) = R_mundo(padre) · L_hueso
-    extremo(hueso) = extremo(padre) + largo · R_mundo(hueso) · dirección
+Standard ASF/AMC formula (the same as CMU's reference parser):
+    C = euler_xyz(axis); L_bone = C · euler_dofs(frame) · C⁻¹
+    R_world(bone) = R_world(parent) · L_bone
+    end(bone) = end(parent) + length · R_world(bone) · direction
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from scipy.spatial.transform import Rotation
 INCH = 0.0254
 CMU_FPS = 120
 
-# CMU (X izq, Y arriba, Z adelante) -> SOMA (X adelante, Y izq, Z arriba). Rotación propia (det = +1).
+# CMU (X left, Y up, Z forward) -> SOMA (X forward, Y left, Z up). Proper rotation (det = +1).
 CMU_TO_SOMA = np.array([[0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]])
 
 
@@ -49,7 +49,7 @@ class Bone:
 @dataclass
 class Skeleton:
     bones: dict[str, Bone]
-    length_scale: float  # unidades ASF -> metros
+    length_scale: float  # ASF units -> meters
     root_order: list[str]
     root_axis: str
 
@@ -101,7 +101,7 @@ def parse_asf(path: Path) -> Skeleton:
                 bones[child].parent = parent
                 bones[parent].children.append(child)
         i += 1
-    # largo en ASF: unidades = pulgadas * length_unit  ->  metros = valor / length_unit * 0.0254
+    # ASF length: units = inches * length_unit  ->  meters = value / length_unit * 0.0254
     return Skeleton(bones, INCH / length_unit, root_order, root_axis)
 
 
@@ -122,7 +122,7 @@ def parse_amc(path: Path) -> list[dict[str, list[float]]]:
 
 
 def _euler_from_dofs(dofs: list[str], values: list[float]) -> np.ndarray:
-    """Rotación de un hueso a partir de sus dofs en el orden del archivo (ejes fijos, grados)."""
+    """Rotation of a bone from its dofs in file order (fixed axes, degrees)."""
     order, angles = "", []
     for d, v in zip(dofs, values):
         if d.startswith("r"):
@@ -134,7 +134,7 @@ def _euler_from_dofs(dofs: list[str], values: list[float]) -> np.ndarray:
 
 
 def forward_kinematics(skel: Skeleton, frames: list[dict[str, list[float]]]) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray]]:
-    """Devuelve posiciones (T,3) del extremo de cada hueso y rotaciones (T,3,3), en metros y marco SOMA."""
+    """Returns positions (T,3) of each bone end and rotations (T,3,3), in meters and the SOMA frame."""
     T = len(frames)
     pos = {name: np.zeros((T, 3)) for name in skel.bones}
     rot = {name: np.zeros((T, 3, 3)) for name in skel.bones}

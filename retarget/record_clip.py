@@ -1,9 +1,9 @@
-"""Graba en video (MP4) al tracker de Anatomical SOMA ejecutando un clip en MuJoCo (física real, CPU).
+"""Records a video (MP4) of the Anatomical SOMA tracker running a clip in MuJoCo (real physics, CPU).
 
-Envuelve inference_agent.py de ProtoMotions: tras cada paso de control renderiza fuera de pantalla con una
-cámara que sigue a la cadera. Graba el primer episodio (o hasta --seconds).
+Wraps ProtoMotions' inference_agent.py: after each control step it renders offscreen with a
+camera that follows the pelvis. Records the first episode (or up to --seconds).
 
-Uso (desde la raíz del repo):
+Usage (from the repo root):
   phase0_basics/.venv/bin/python retarget/record_clip.py data/cmu_motions/patear_balon_futbol/cmu_10_01.motion out.mp4
 """
 from __future__ import annotations
@@ -17,8 +17,8 @@ import mujoco
 import numpy as np
 
 REPO = Path(__file__).resolve().parents[1]
-PM = Path(os.environ.get("PM_ROOT", REPO / "third_party" / "ProtoMotions"))  # en la instancia: /opt/humanoid/ProtoMotions
-PY = Path(os.environ.get("PY_BIN", REPO / "phase0_basics" / ".venv" / "bin" / "python"))  # en la instancia: /opt/humanoid/venv/bin/python
+PM = Path(os.environ.get("PM_ROOT", REPO / "third_party" / "ProtoMotions"))  # on the instance: /opt/humanoid/ProtoMotions
+PY = Path(os.environ.get("PY_BIN", REPO / "phase0_basics" / ".venv" / "bin" / "python"))  # on the instance: /opt/humanoid/venv/bin/python
 CKPT = os.environ.get("CHECKPOINT", "data/pretrained_models/motion_tracker/anatomic_soma_bones_fsq/inference_last.ckpt")
 W, H, FPS = 960, 540, 30
 
@@ -27,8 +27,8 @@ def main() -> None:
     motion, out = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
     label = sys.argv[3] if len(sys.argv) > 3 else motion.stem
     max_s = float(sys.argv[4]) if len(sys.argv) > 4 else 12.0
-    # Una sola pasada del clip: al terminar, ProtoMotions reinicia el episodio (el humanoide salta al inicio)
-    # y eso se veía como un "final inestable". Se graba como máximo el largo del clip.
+    # A single pass of the clip: when it ends, ProtoMotions resets the episode (the humanoid jumps back to the start)
+    # and that looked like an "unstable end". At most the clip's length is recorded.
     if motion.is_file():
         import torch
         m = torch.load(motion, map_location="cpu", weights_only=False)
@@ -67,20 +67,20 @@ def main() -> None:
             st["r"].update_scene(self.data, camera=st["cam"])
             st["frames"].append(st["r"].render().copy())
         if st["t"] >= max_s:
-            # ProtoMotions intercepta SystemExit y sale con error: se guarda el video aquí y se sale directo.
+            # ProtoMotions intercepts SystemExit and exits with an error: the video is saved here and we exit directly.
             write_video(st["frames"])
             lib.unlink(missing_ok=True)
             print(out, flush=True)
             os._exit(0)
 
     def write_video(frames):
-        print(f"{len(frames)} cuadros", flush=True)
+        print(f"{len(frames)} frames", flush=True)
         ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
                                "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(out)], stdin=subprocess.PIPE)
         from PIL import Image, ImageDraw, ImageFont
         font = ImageFont.load_default()
         for f in ("/System/Library/Fonts/Supplemental/Arial.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"):
-            if os.path.exists(f):  # Mac / Ubuntu (instancia de entrenamiento)
+            if os.path.exists(f):  # Mac / Ubuntu (training instance)
                 font = ImageFont.truetype(f, 30)
                 break
         for f in frames:

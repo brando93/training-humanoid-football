@@ -1,6 +1,6 @@
-# El repo es privado en GitHub Free: no hay protección de rama.
-# Este workflow no puede bloquear un push a main, pero lo detecta: si alguien que no es
-# brando93 (por ejemplo, un bot o el workflow de Claude) hace push directo a main, abre un issue de alerta.
+# There is no branch protection on this plan.
+# This workflow cannot block a push to main, but it detects it: if anyone other than
+# brando93 (for example a bot or Claude's workflow) pushes directly to main, it opens an alert issue.
 name: guard-main
 
 on:
@@ -16,7 +16,7 @@ jobs:
     if: github.actor != 'brando93'
     runs-on: ubuntu-latest
     steps:
-      - name: Abrir issue de alerta
+      - name: Open alert issue
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ACTOR: ${{ github.actor }}
@@ -24,11 +24,11 @@ jobs:
           COMPARE: ${{ github.event.compare }}
         run: |
           gh issue create --repo "$GITHUB_REPOSITORY" \
-            --title "⚠️ Push directo a main por $ACTOR" \
-            --body "Se hizo push a \`main\` sin pasar por un PR revisado.
+            --title "⚠️ Direct push to main by $ACTOR" \
+            --body "Someone pushed to \`main\` without a reviewed PR.
 
-          - Autor del push: \`$ACTOR\`
+          - Pushed by: \`$ACTOR\`
           - Commit: $SHA
-          - Cambios: $COMPARE
+          - Changes: $COMPARE
 
-          Revisa el cambio y, si no lo autorizaste, reviértelo con \`git revert $SHA\`."
+          Review the change and, if you did not authorize it, revert it with \`git revert $SHA\`."

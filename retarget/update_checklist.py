@@ -1,11 +1,11 @@
-"""Genera docs/checklist_habilidades.md a partir de configs/skills_checklist.yaml y una medición de
-retarget/eval_repeat.py. Los checks se calculan, nunca se ponen a mano.
+"""Builds docs/skills_checklist.md from configs/skills_checklist.yaml and a measurement from
+retarget/eval_repeat.py. Checks are computed, never set by hand.
 
-Check = "Lo hace" (100% de éxito en todas las corridas, >= MIN_RUNS por clip, error medio < 10 cm)
-        Y "Natural" (evaluador de naturalidad; mientras no exista, ninguna habilidad tiene check).
-El historial (fecha del primer check, y si se perdió) vive en docs/checklist_history.json.
+Check = "Does it" (100% success on every try, >= MIN_RUNS per clip, mean error < 10 cm)
+        AND "Natural" (Brandon's latest naturalness score >= NATURAL_MIN; physical metrics come later).
+The history (date of the first check, and whether it was lost) lives in docs/checklist_history.json.
 
-Uso: phase0_basics/.venv/bin/python retarget/update_checklist.py data/cmu_motions/repeat_baseline_v0.json "Tracker NVIDIA (sin ajuste)"
+Usage: phase0_basics/.venv/bin/python retarget/update_checklist.py data/cmu_motions/repeat_baseline_v0.json "NVIDIA tracker (no fine-tuning)"
 """
 from __future__ import annotations
 
@@ -19,33 +19,34 @@ import yaml
 
 REPO = Path(__file__).resolve().parents[1]
 CFG = REPO / "configs" / "skills_checklist.yaml"
-OUT = REPO / "docs" / "checklist_habilidades.md"
+OUT = REPO / "docs" / "skills_checklist.md"
 HIST = REPO / "docs" / "checklist_history.json"
 MIN_RUNS = 5
 MAX_ERR_CM = 10.0
+BALL_STAGE = "stage_3_ball"
 STAGES = {
-    "etapa_1_movimiento_humano": "Etapa 1 — Moverse como un humano, de forma natural",
-    "etapa_2_atletico_futbol": "Etapa 2 — Movimiento atlético para el fútbol (sin balón)",
-    "etapa_3_balon": "Etapa 3 — El balón",
+    "stage_1_human_movement": "Stage 1 — Move like a human, naturally",
+    "stage_2_athletic_football": "Stage 2 — Athletic movement for football (no ball)",
+    BALL_STAGE: "Stage 3 — The ball",
 }
 GROUPS = {
-    "postura_y_equilibrio": "Postura y equilibrio", "caminar": "Caminar", "correr": "Correr", "saltar": "Saltar",
-    "suelo": "Suelo", "velocidad": "Velocidad", "agilidad": "Agilidad", "saltos": "Saltos", "gesto": "Gesto técnico",
-    "fisica": "Física del balón", "basicas_B0_B5": "Básicas con balón (B0–B5)", "juego_B6_B9": "Juego (B6–B9)",
+    "posture_and_balance": "Posture and balance", "walking": "Walking", "running": "Running", "jumping": "Jumping",
+    "ground": "Ground", "speed": "Speed", "agility": "Agility", "jumps": "Jumps", "technique": "Technique",
+    "physics": "Ball physics", "basics_B0_B5": "Ball basics (B0–B5)", "play_B6_B9": "Play (B6–B9)",
 }
-NATURAL_MIN = 4  # nota de Brandon (1-5) desde la cual cuenta como natural
-REVIEWS = REPO / "docs" / "naturalness_reviews.json"  # la escribe retarget/apply_review.py
+NATURAL_MIN = 4  # Brandon's score (1-5) from which a skill counts as natural
+REVIEWS = REPO / "docs" / "naturalness_reviews.json"  # written by retarget/apply_review.py
 
 
 def load_natural() -> dict[str, dict]:
-    """Por ahora "natural" = la última nota visual de Brandon en un PR de corrida. Las métricas físicas
-    (pies que patinan, fuerzas, suavidad) se sumarán cuando exista el evaluador."""
+    """For now "natural" = Brandon's latest visual score on a run PR. Physical metrics
+    (foot sliding, forces, smoothness) will be added once the evaluator exists."""
     return json.loads(REVIEWS.read_text()) if REVIEWS.exists() else {}
 
 
 def skill_stats(result: dict) -> dict[str, dict]:
-    if "skills" in result and "clips" not in result:  # metrics.json de reports/runs/<id>/ (para Actions)
-        return {k: {"rate": v["rate"], "err_cm": v["err_cm"], "n1": v["lo_hace"], "fail": v["fail"],
+    if "skills" in result and "clips" not in result:  # metrics.json from reports/runs/<id>/ (for Actions)
+        return {k: {"rate": v["rate"], "err_cm": v["err_cm"], "n1": v.get("does_it", v.get("lo_hace")), "fail": v["fail"],
                     "min_runs": MIN_RUNS, "clips": None} for k, v in result["skills"].items()}
     agg: dict[str, dict] = defaultdict(lambda: {"runs": 0, "ok": 0, "err": [], "clips": 0, "min_runs": 10**9, "fail": []})
     for key, c in result["clips"].items():
@@ -78,7 +79,7 @@ def main() -> None:
     rows, total, done, does = [], 0, 0, 0
     for stage, groups in cfg.items():
         rows.append(f"\n## {STAGES.get(stage, stage)}\n")
-        rows.append("| | Habilidad | Lo hace | Natural | Cuando se pide | Robusto | Detalle |")
+        rows.append("| | Skill | Does it | Natural | On command | Robust | Detail |")
         rows.append("|---|---|---|---|---|---|---|")
         for group, items in groups.items():
             rows.append(f"| | **{GROUPS.get(group, group)}** | | | | | |")
@@ -87,16 +88,16 @@ def main() -> None:
                 h = hist.setdefault(it["id"], {})
                 s = stats.get(it["eval"]) if it["eval"] else None
                 r = natural.get(it["id"])
-                nat = None if r is None else r["nota"] >= NATURAL_MIN
-                nat_txt = "⬜" if s is None else ("⏳ sin nota" if r is None else f"{'✅' if nat else '❌'} {r['nota']}/5")
+                nat = None if r is None else r["score"] >= NATURAL_MIN
+                nat_txt = "⬜" if s is None else ("⏳ no score" if r is None else f"{'✅' if nat else '❌'} {r['score']}/5")
                 if s is None:
-                    lo_hace, check = "⬜ sin prueba", "⬜"
-                    detail = "Faltan clips" if stage != "etapa_3_balon" else "Pendiente de su etapa"
+                    does_txt, check = "⬜ untested", "⬜"
+                    detail = "No clips yet" if stage != BALL_STAGE else "Waiting for its stage"
                 else:
                     pct = f"{s['rate'] * 100:.0f}%"
                     err = f"{s['err_cm']:.1f} cm" if s["err_cm"] is not None else "—"
                     mark = "✅" if s["n1"] else ("🟡" if s["rate"] > 0 else "❌")
-                    lo_hace = f"{mark} {pct} · {err}"
+                    does_txt = f"{mark} {pct} · {err}"
                     does += s["n1"]
                     full = s["n1"] and nat is True
                     if full:
@@ -110,43 +111,43 @@ def main() -> None:
                         check = "🟡" if s["rate"] > 0 else "❌"
                     why = []
                     if s["rate"] < 1:
-                        why.append("falla: " + ", ".join(s["fail"]))
+                        why.append("fails: " + ", ".join(s["fail"]))
                     if s["err_cm"] is not None and s["err_cm"] >= MAX_ERR_CM:
                         why.append(f"error ≥ {MAX_ERR_CM:.0f} cm")
                     if s["min_runs"] < MIN_RUNS:
-                        why.append(f"solo {s['min_runs']} corridas por clip")
+                        why.append(f"only {s['min_runs']} tries per clip")
                     if s["n1"] and nat is None:
-                        why.append("lo hace; falta tu nota de naturalidad")
+                        why.append("does it; your naturalness score is missing")
                     if r is not None:
-                        why.append(f"nota del {r['date']} (corrida {r['run_id']})")
-                        if r.get("defectos"):
-                            why.append("defectos: " + ", ".join(r["defectos"]))
-                    first = f"check desde {h['check_first']}" if full else ""
-                    lost = f"⚠️ perdió el check el {h['check_lost']}" if h.get("check_lost") else ""
+                        why.append(f"scored {r['date']} (run {r['run_id']})")
+                        if r.get("defects"):
+                            why.append("defects: " + ", ".join(r["defects"]))
+                    first = f"checked since {h['check_first']}" if full else ""
+                    lost = f"⚠️ lost the check on {h['check_lost']}" if h.get("check_lost") else ""
                     detail = "; ".join(x for x in [first, lost, *why] if x)
-                rows.append(f"| {check} | {it['nombre']} | {lo_hace} | {nat_txt} | ⬜ | ⬜ | {detail} |")
+                rows.append(f"| {check} | {it['name']} | {does_txt} | {nat_txt} | ⬜ | ⬜ | {detail} |")
     HIST.write_text(json.dumps(hist, indent=2, ensure_ascii=False) + "\n")
 
     head = [
-        "# Checklist de habilidades del futbolista",
+        "# Football player skills checklist",
         "",
-        f"Última medición: **{label}** ({today}), archivo `{src.relative_to(REPO) if src.is_absolute() else src}`.",
-        f"**Con check: {done} de {total}.** Lo hacen (sin medir aún si es natural): {does}.",
+        f"Latest measurement: **{label}** ({today}), file `{src.relative_to(REPO) if src.is_absolute() else src}`.",
+        f"**Checked: {done} of {total}.** Does it (naturalness not yet scored): {does}.",
         "",
-        "Orden: primero moverse como un humano de forma natural (etapa 1), luego lo atlético para el fútbol (etapa 2),",
-        "luego el balón (etapa 3). Los checks los calcula `retarget/update_checklist.py`; no se editan a mano.",
+        "Order: first move like a human, naturally (stage 1), then athletic movement for football (stage 2),",
+        "then the ball (stage 3). Checks are computed by `retarget/update_checklist.py`; never edited by hand.",
         "",
-        "Una habilidad tiene ✅ solo si cumple **las dos** columnas:",
-        f"- **Lo hace:** imita sus clips en MuJoCo con 100% de éxito en todas las corridas (al menos {MIN_RUNS} por clip) "
-        f"y error de posición medio < {MAX_ERR_CM:.0f} cm. Formato: éxito · error medio.",
-        "- **Natural:** se mueve como un humano real, medido con física: pies que no patinan, suavidad como la del "
-        "humano real, fuerzas articulares y de contacto en rangos humanos, y la nota visual de Brandon. "
-        f"Hoy cuenta tu nota en el review del PR de cada corrida: ≥ {NATURAL_MIN}/5 = natural. Las métricas físicas se sumarán después.",
-        "- Después: **cuando se pide** (responde a órdenes) y **robusto** (aguanta empujones y variantes).",
-        "- ✅ logrado · 🟡 a veces · ❌ no · ⬜ sin prueba todavía.",
+        "A skill gets ✅ only when it meets **both** columns:",
+        f"- **Does it:** tracks its clips in MuJoCo with 100% success on every try (at least {MIN_RUNS} per clip) "
+        f"and mean position error < {MAX_ERR_CM:.0f} cm. Format: success · mean error.",
+        "- **Natural:** moves like a real human, measured with physics: no foot sliding, smoothness like the "
+        "real human's, joint and contact forces in human ranges, and Brandon's visual score. "
+        f"Today your score in each run PR's review counts: ≥ {NATURAL_MIN}/5 = natural. Physical metrics will be added later.",
+        "- Later: **on command** (responds to commands) and **robust** (withstands pushes and variations).",
+        "- ✅ achieved · 🟡 sometimes · ❌ no · ⬜ not tested yet.",
     ]
     OUT.write_text("\n".join(head + rows) + "\n")
-    print(f"{OUT}: check {done}/{total}, lo hacen {does}")
+    print(f"{OUT}: checked {done}/{total}, does it {does}")
 
 
 if __name__ == "__main__":

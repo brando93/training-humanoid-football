@@ -1,21 +1,21 @@
-# Launch template de la instancia GPU de entrenamiento (etapa I4).
-# Costo fijo: $0. Solo se paga mientras una instancia lanzada con ella está corriendo
-# (spot ~$0,23/h g4dn.2xlarge, ~$0,70/h g6.2xlarge) más su disco gp3 (~$0,016/h por 150 GB).
+# Launch template for the GPU training instance (stage I4).
+# Fixed cost: $0. You only pay while an instance launched from it is running
+# (spot ~$0.23/h g4dn.2xlarge, ~$0.70/h g6.2xlarge) plus its gp3 disk (~$0.016/h for 150 GB).
 #
-# Seguros contra gasto:
-#   - spot de una sola vez, se TERMINA (no se detiene) si AWS la reclama;
-#   - apagar desde dentro = terminar (instance_initiated_shutdown_behavior);
-#   - user data programa un apagado forzado a los `max_runtime_minutes` del arranque;
-#   - el disco se borra al terminar.
-# El tipo de instancia se elige al lanzar (no está fijado aquí).
+# Spend safeguards:
+#   - one-time spot, TERMINATED (not stopped) if AWS reclaims it;
+#   - shutting down from inside = terminate (instance_initiated_shutdown_behavior);
+#   - user data schedules a forced shutdown `max_runtime_minutes` after boot;
+#   - the disk is deleted on termination.
+# The instance type is chosen at launch (not pinned here).
 
 variable "max_runtime_minutes" {
-  description = "Apagado forzado (y por tanto terminación) de cada instancia tras este tiempo."
+  description = "Forced shutdown (and therefore termination) of each instance after this time."
   type        = number
   default     = 90
 }
 
-# La AMI privada más reciente construida con Packer (infra/packer). Nunca se comparte.
+# The latest private AMI built with Packer (infra/packer). Never shared.
 data "aws_ami" "trainer" {
   owners      = ["self"]
   most_recent = true
@@ -42,7 +42,7 @@ resource "aws_launch_template" "trainer" {
   }
 
   network_interfaces {
-    associate_public_ip_address = true # sale a internet por el IGW (sin NAT); no acepta entradas
+    associate_public_ip_address = true # reaches the internet via the IGW (no NAT); accepts no inbound
     security_groups             = [aws_security_group.trainer.id]
     delete_on_termination       = true
   }
@@ -72,12 +72,12 @@ resource "aws_launch_template" "trainer" {
   }
 
   monitoring {
-    enabled = false # el monitoreo detallado cobra
+    enabled = false # detailed monitoring costs money
   }
 
   user_data = base64encode(<<-EOT
     #!/bin/bash
-    # Seguro de costo: apagado forzado; con shutdown_behavior=terminate la instancia se borra.
+    # Cost safeguard: forced shutdown; with shutdown_behavior=terminate the instance is deleted.
     shutdown -h +${var.max_runtime_minutes} "humanoid: tiempo máximo alcanzado"
   EOT
   )

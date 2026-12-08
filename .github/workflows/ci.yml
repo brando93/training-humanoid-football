@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Instalar gitleaks
+      - name: Install gitleaks
         env:
           GITLEAKS_VERSION: 8.30.1
         run: |
@@ -23,7 +23,7 @@ jobs:
             "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           tar -xzf gitleaks.tar.gz gitleaks
           sudo mv gitleaks /usr/local/bin/
-      - name: Buscar secretos en todo el historial
+      - name: Scan the whole history for secrets
         run: gitleaks git --redact --verbose .
 
   shell-lint:
@@ -42,7 +42,7 @@ jobs:
           terraform_version: "1.17.2"
       - name: terraform fmt
         run: terraform fmt -check -recursive infra/terraform
-      - name: terraform validate (sin backend ni credenciales)
+      - name: terraform validate (no backend or credentials)
         run: |
           for d in infra/terraform/bootstrap infra/terraform/base; do
             terraform -chdir="$d" init -backend=false -input=false >/dev/null
@@ -51,7 +51,7 @@ jobs:
       - uses: hashicorp/setup-packer@v3
         with:
           version: "1.16.2"
-      - name: packer fmt y validate (solo sintaxis)
+      - name: packer fmt and validate (syntax only)
         working-directory: infra/packer
         run: |
           packer init .
