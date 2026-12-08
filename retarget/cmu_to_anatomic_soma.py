@@ -1,15 +1,15 @@
-"""Retargeting de CMU Motion Capture a Anatomical SOMA (ProtoMotions), en CPU.
+"""Retargeting from CMU Motion Capture to Anatomical SOMA (ProtoMotions), on CPU.
 
-Pasos por trial:
-  1. ASF/AMC -> posiciones 3D de las articulaciones de CMU (cmu_asf_amc.py), en metros y marco SOMA.
-  2. Escalado uniforme por sujeto: largo de pierna de SOMA / largo de pierna del sujeto.
-  3. Cinemática inversa en MuJoCo (Gauss-Newton amortiguado, por cuadro, a 30 fps): ajusta la
-     posición/orientación de la cadera y los 52 ángulos de SOMA para que sus articulaciones coincidan
-     con las de CMU, respetando los límites articulares. Cada cuadro arranca del anterior (continuidad).
-  4. Exportación con las funciones de ProtoMotions (las mismas del conversor de G1): cinemática directa,
-     velocidades, altura sobre el suelo, contactos de pies -> archivo .motion.
+Steps per trial:
+  1. ASF/AMC -> 3D positions of the CMU joints (cmu_asf_amc.py), in meters and the SOMA frame.
+  2. Uniform scaling per subject: SOMA leg length / subject leg length.
+  3. Inverse kinematics in MuJoCo (damped Gauss-Newton, per frame, at 30 fps): fits the pelvis
+     position/orientation and SOMA's 52 angles so its joints match the CMU ones, respecting
+     joint limits. Each frame starts from the previous one (continuity).
+  4. Export with ProtoMotions' functions (the same as the G1 converter): forward kinematics,
+     velocities, height above the ground, foot contacts -> .motion file.
 
-Uso (desde la raíz del repo, con el entorno local):
+Usage (from the repo root, with the local environment):
   phase0_basics/.venv/bin/python retarget/cmu_to_anatomic_soma.py --config configs/skills_cmu.yaml
   phase0_basics/.venv/bin/python retarget/cmu_to_anatomic_soma.py --trials 16_08 10_01
   phase0_basics/.venv/bin/python retarget/cmu_to_anatomic_soma.py --smooth-hz 6 --out data/cmu_motions_s6
@@ -40,8 +40,8 @@ from cmu_asf_amc import CMU_FPS, CMU_TO_SOMA, load_trial  # noqa: E402
 MJCF = PM / "protomotions" / "data" / "assets" / "mjcf" / "anatomic_soma.xml"
 OUT_FPS = 30
 
-# Cuerpo de SOMA <- extremo del hueso de CMU, con su peso en la cinemática inversa.
-# Piernas y pies pesan más: son los que sostienen al humanoide y los que más importan en fútbol.
+# SOMA body <- CMU bone end, with its weight in the inverse kinematics.
+# Legs and feet weigh more: they hold the humanoid up and matter most in football.
 KEYPOINTS = [
     ("Hips", "root", 4.0),
     ("LeftLeg_x_link", "lhipjoint", 2.0),
@@ -74,7 +74,7 @@ class SomaIK:
         self.leg_length = np.linalg.norm(p("LeftShin") - p("LeftLeg_x_link")) + np.linalg.norm(
             p("LeftFoot_x_link") - p("LeftShin")
         )
-        # Límites de los hinges (qpos 7: en adelante, un valor por articulación).
+        # Hinge limits (qpos 7: onward, one value per joint).
         self.lo = self.m.jnt_range[1:, 0].copy()
         self.hi = self.m.jnt_range[1:, 1].copy()
         self.jacp = np.zeros((3, self.m.nv))
@@ -108,7 +108,7 @@ class SomaIK:
 
 
 def lowpass(pos: dict[str, np.ndarray], cutoff_hz: float, fps: float = CMU_FPS) -> dict[str, np.ndarray]:
-    """Filtro Butterworth de 4º orden, fase cero (filtfilt): quita el temblor del mocap sin retrasar el movimiento."""
+    """4th-order zero-phase Butterworth filter (filtfilt): removes mocap jitter without delaying the motion."""
     from scipy.signal import butter, filtfilt
 
     b, a = butter(4, cutoff_hz / (fps / 2))
@@ -117,9 +117,9 @@ def lowpass(pos: dict[str, np.ndarray], cutoff_hz: float, fps: float = CMU_FPS) 
 
 
 def clean_trial(pos: dict[str, np.ndarray], rot: dict[str, np.ndarray], max_speed: float = 12.0):
-    """Recorta cuadros sin datos de mocap: raíz en (0,0,0) exacto o saltos imposibles (> max_speed m/s).
+    """Trims frames without mocap data: root at exactly (0,0,0) or impossible jumps (> max_speed m/s).
 
-    Ej.: 104_01 trae ~1 s con la cadera en el origen y luego salta 2,4 m. Se queda el tramo continuo más largo.
+    E.g. 104_01 has ~1 s with the pelvis at the origin and then jumps 2.4 m. The longest continuous span is kept.
     """
     root = pos["root"]
     T = len(root)
@@ -129,7 +129,7 @@ def clean_trial(pos: dict[str, np.ndarray], rot: dict[str, np.ndarray], max_spee
     best, start = (0, 0), None
     for i in range(T + 1):
         ok = i < T and not bad[i] and not (jump[i] and start is not None)
-        if i < T and jump[i] and start is not None:  # el salto corta el tramo y empieza otro aquí
+        if i < T and jump[i] and start is not None:  # the jump ends the span and a new one starts here
             if i - start > best[1] - best[0]:
                 best = (start, i)
             start = None if bad[i] else i
@@ -159,7 +159,7 @@ def retarget_trial(ik: SomaIK, asf: Path, amc: Path, smooth_hz: float = 0.0, smo
     q = ik.d.qpos.copy()
     for k, f in enumerate(range(0, len(pos["root"]), step)):
         targets = np.stack([pos[c][f] for _, c, _ in KEYPOINTS]) * scale
-        # Estimación inicial de la cadera: posición y orientación de la raíz de CMU, en ejes SOMA.
+        # Initial pelvis estimate: position and orientation of the CMU root, in SOMA axes.
         R_soma = CMU_TO_SOMA @ (CMU_TO_SOMA.T @ rot["root"][f]) @ CMU_TO_SOMA.T
         q[0:3] = targets[0]
         xyzw = Rotation.from_matrix(R_soma).as_quat()
@@ -167,8 +167,8 @@ def retarget_trial(ik: SomaIK, asf: Path, amc: Path, smooth_hz: float = 0.0, smo
         q, errs[k] = ik.solve_frame(targets, q, iters=150 if k == 0 else 25)
         qpos[k] = q
     if smooth_out and smooth_hz > 0 and T > 15:
-        # Opcional: filtrar también la salida de la IK (cadera y 52 ángulos). Medido el 2026-11-22: a 6 Hz
-        # sube el deslizamiento de pies de 6,4 a 10,1 cm/s, porque mueve el pie apoyado. Apagado por defecto.
+        # Optional: also filter the IK output (pelvis and 52 angles). Measured on 2026-11-22: at 6 Hz
+        # foot sliding rises from 6.4 to 10.1 cm/s, because it moves the planted foot. Off by default.
         from scipy.signal import butter, filtfilt
 
         b, a = butter(4, min(smooth_hz, 0.4 * OUT_FPS) / (OUT_FPS / 2))
@@ -188,7 +188,7 @@ def retarget_trial(ik: SomaIK, asf: Path, amc: Path, smooth_hz: float = 0.0, smo
 
 
 def export_motion(qpos_np: np.ndarray, out: Path) -> dict:
-    """Mismo procedimiento que data/scripts/convert_g1_csv_to_proto.py de ProtoMotions."""
+    """Same procedure as ProtoMotions' data/scripts/convert_g1_csv_to_proto.py."""
     from contact_detection import compute_contact_labels_from_pos_and_vel
     from protomotions.components.pose_lib import (
         compute_cartesian_velocity,
@@ -220,10 +220,10 @@ def export_motion(qpos_np: np.ndarray, out: Path) -> dict:
     motion.local_rigid_body_rot = None
     out.parent.mkdir(parents=True, exist_ok=True)
     torch.save(motion.to_dict(), str(out))
-    # Calidad: deslizamiento de pies cuando están en contacto, y penetración del suelo.
+    # Quality: foot sliding while in contact, and ground penetration.
     m = mujoco.MjModel.from_xml_path(str(MJCF))
-    # Se mide en el antepié (ToeBase): al correr, el contacto suele ser con la punta, no el tobillo.
-    feet = [m.body("LeftToeBase").id - 1, m.body("RightToeBase").id - 1]  # sin el cuerpo "world"
+    # Measured at the forefoot (ToeBase): when running, contact is usually with the toes, not the ankle.
+    feet = [m.body("LeftToeBase").id - 1, m.body("RightToeBase").id - 1]  # without the "world" body
     p = motion.rigid_body_pos.numpy()
     c = motion.rigid_body_contacts.numpy()
     slide = []
@@ -241,15 +241,15 @@ def export_motion(qpos_np: np.ndarray, out: Path) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", type=Path, default=REPO / "configs" / "skills_cmu.yaml")
-    ap.add_argument("--trials", nargs="*", help="Solo estos trials (ej. 16_08 10_01)")
+    ap.add_argument("--trials", nargs="*", help="Only these trials (e.g. 16_08 10_01)")
     ap.add_argument("--raw", type=Path, default=REPO / "data" / "cmu_raw")
     ap.add_argument("--out", type=Path, default=REPO / "data" / "cmu_motions")
     ap.add_argument("--smooth-hz", type=float, default=0.0,
-                    help="Frecuencia de corte del filtro pasa-bajos sobre el mocap (0 = sin filtro)")
-    ap.add_argument("--smooth-out", action="store_true", help="Filtrar también la salida de la IK (empeora el deslizamiento de pies)")
+                    help="Cutoff frequency of the low-pass filter on the mocap (0 = no filter)")
+    ap.add_argument("--smooth-out", action="store_true", help="Also filter the IK output (worsens foot sliding)")
     args = ap.parse_args()
 
-    cfg = yaml.load(args.config.read_text(), Loader=yaml.BaseLoader)  # todo como texto: 16_08 no es 1608
+    cfg = yaml.load(args.config.read_text(), Loader=yaml.BaseLoader)  # everything as text: 16_08 is not 1608
     plan: list[tuple[str, str]] = []
     for group in cfg.values():
         for skill, trials in group.items():
@@ -264,7 +264,7 @@ def main() -> None:
 
     ik = SomaIK()
     rep_path = args.out / "retarget_report.json"
-    # Con --trials se actualizan solo esas entradas; no se pierde el resto del reporte.
+    # With --trials only those entries are updated; the rest of the report is kept.
     report = json.loads(rep_path.read_text()) if args.trials and rep_path.exists() else {}
     for skill, t in unique:
         subj = t.split("_")[0]
@@ -275,7 +275,7 @@ def main() -> None:
         report[f"{skill}/{t}"] = info
         print(f"{skill:22} {t:7} {info}", flush=True)
     (args.out / "retarget_report.json").write_text(json.dumps(report, indent=2))
-    print(f"Reporte: {args.out / 'retarget_report.json'}")
+    print(f"Report: {args.out / 'retarget_report.json'}")
 
 
 if __name__ == "__main__":

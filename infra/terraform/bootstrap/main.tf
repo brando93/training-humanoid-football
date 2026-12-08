@@ -1,6 +1,6 @@
-# Bootstrap: el bucket donde vive el estado de Terraform de todo el proyecto.
-# Se crea una sola vez con estado local y después se migra su propio estado al bucket.
-# Costo: unos pocos KB en S3 (< $0,01/mes).
+# Bootstrap: the bucket that holds the Terraform state of the whole project.
+# Created once with local state, then its own state is migrated into the bucket.
+# Cost: a few KB in S3 (< $0.01/month).
 
 terraform {
   required_version = ">= 1.10"
@@ -66,7 +66,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "tfstate" {
   }
 }
 
-# Las versiones viejas del estado se borran a los 30 días para que no acumulen costo.
+# Old state versions are deleted after 30 days so they don't accumulate cost.
 resource "aws_s3_bucket_lifecycle_configuration" "tfstate" {
   bucket = aws_s3_bucket.tfstate.id
   rule {

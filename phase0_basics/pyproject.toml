@@ -1,11 +1,11 @@
-# Entorno local único (Mac, Python 3.12, sin GPU) para:
-#   - Fase 0: fundamentos de RL con Gymnasium + Stable-Baselines3
-#   - Prueba del tracker Anatomical SOMA de ProtoMotions en MuJoCo (grupo "protomotions")
-# Un solo torch para todo: se descarga una vez.
+# Single local environment (Mac, Python 3.12, no GPU) for:
+#   - Phase 0: RL fundamentals with Gymnasium + Stable-Baselines3
+#   - Testing the ProtoMotions Anatomical SOMA tracker in MuJoCo ("protomotions" group)
+# A single torch for everything: downloaded once.
 [project]
 name = "phase0-basics"
 version = "0.1.0"
-description = "Entorno local: Fase 0 (RL básico) y ProtoMotions en MuJoCo, en el Mac sin GPU"
+description = "Local environment: Phase 0 (RL basics) and ProtoMotions in MuJoCo, on the Mac without a GPU"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "mujoco>=3.3,<4",
@@ -19,8 +19,8 @@ dependencies = [
 ]
 
 [dependency-groups]
-# Requiere el clon en ../third_party/ProtoMotions (ver phase0_basics/README.md).
-# Versiones tomadas de requirements_mujoco.txt de ProtoMotions @ 13de0ccc.
+# Requires the clone at ../third_party/ProtoMotions (see phase0_basics/README.md).
+# Versions taken from ProtoMotions' requirements_mujoco.txt @ 13de0ccc.
 protomotions = [
     "protomotions[mujoco]",
     "onnxruntime",

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Provisiona la AMI de entrenamiento. Corre como root en la instancia de build (sin GPU).
+# Provisions the training AMI. Runs as root on the build instance (no GPU).
 #
-# Importante: este script NO acepta la EULA de Isaac Sim. La aceptación la hace Brandon,
-# guardando el parámetro SSM /humanoid/isaacsim/eula_accepted = "yes"; el script de arranque
-# (/opt/humanoid/env.sh) solo exporta OMNI_KIT_ACCEPT_EULA si ese parámetro existe.
+# Important: this script does NOT accept the Isaac Sim EULA. Brandon accepts it
+# by storing the SSM parameter /humanoid/isaacsim/eula_accepted = "yes"; the startup script
+# (/opt/humanoid/env.sh) only exports OMNI_KIT_ACCEPT_EULA if that parameter exists.
 set -euo pipefail
 
 : "${ISAACLAB_COMMIT:?falta ISAACLAB_COMMIT}"
@@ -15,7 +15,7 @@ export DEBIAN_FRONTEND=noninteractive
 
 log() { echo "==> $*"; }
 
-log "Paquetes del sistema"
+log "System packages"
 apt-get update -y
 apt-get install -y --no-install-recommends \
   git git-lfs ffmpeg jq unzip \
@@ -34,7 +34,7 @@ curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin I
 mkdir -p "$ROOT"
 chown ubuntu:ubuntu "$ROOT"
 
-# Todo lo de Python se instala como ubuntu, no como root.
+# Everything Python is installed as ubuntu, not root.
 sudo -u ubuntu -H env ROOT="$ROOT" VENV="$VENV" \
   ISAACLAB_COMMIT="$ISAACLAB_COMMIT" PROTOMOTIONS_COMMIT="$PROTOMOTIONS_COMMIT" \
   bash -euo pipefail <<'USER_EOF'
@@ -45,11 +45,11 @@ log "Isaac Lab @ ${ISAACLAB_COMMIT}"
 git clone --filter=blob:none https://github.com/isaac-sim/IsaacLab.git
 git -C IsaacLab checkout --quiet "$ISAACLAB_COMMIT"
 
-log "ProtoMotions @ ${PROTOMOTIONS_COMMIT} (sin bajar todos los archivos LFS)"
+log "ProtoMotions @ ${PROTOMOTIONS_COMMIT} (without downloading every LFS file)"
 GIT_LFS_SKIP_SMUDGE=1 git clone --filter=blob:none https://github.com/NVlabs/ProtoMotions.git
 git -C ProtoMotions checkout --quiet "$PROTOMOTIONS_COMMIT"
 
-log "Checkpoints y clips de ejemplo: solo Anatomical SOMA y SOMA23 (plan B)"
+log "Checkpoints and sample clips: only Anatomical SOMA and SOMA23 (plan B)"
 git -C ProtoMotions lfs pull --include="\
 data/pretrained_models/motion_tracker/anatomic_soma_bones_fsq/**,\
 data/pretrained_models/gpc_prior/anatomic_soma_bones/**,\
@@ -58,37 +58,37 @@ data/pretrained_models/gpc_prior/soma_bones/**,\
 data/motion_for_trackers/*soma*"
 
 export UV_HTTP_TIMEOUT=600
-# La raíz de Isaac Lab es un proyecto uv con `package = false`: `uv pip install -e .` falla
-# y `uv sync` no resuelve en este commit (choque de plataforma con pytetwild/teleop).
-# Se instalan las dependencias de la raíz sin construirla (verificado el 2026-11-22).
-log "Isaac Lab + Isaac Sim (dependencias de la raíz, --extra isaacsim)"
+# The Isaac Lab root is a uv project with `package = false`: `uv pip install -e .` fails
+# and `uv sync` does not resolve at this commit (platform clash with pytetwild/teleop).
+# The root's dependencies are installed without building it (verified 2026-11-22).
+log "Isaac Lab + Isaac Sim (root dependencies, --extra isaacsim)"
 uv venv --python 3.12 "$VENV"
 (cd IsaacLab && VIRTUAL_ENV="$VENV" uv pip install -r pyproject.toml --extra isaacsim)
 # shellcheck disable=SC1091
 source "$VENV/bin/activate"
 python -c "import torch, isaaclab; print('OK torch', torch.__version__, '| isaaclab', isaaclab.__file__)"
 
-# Que ProtoMotions use exactamente el torch/numpy/warp/newton/isaacsim que fijó Isaac Lab.
-# Son overrides (no constraints), igual que en Isaac Lab: reemplazan los pines de isaacsim
-# (p. ej. numpy==2.3.1) en lugar de chocar con ellos.
+# Make ProtoMotions use exactly the torch/numpy/warp/newton/isaacsim pinned by Isaac Lab.
+# These are overrides (not constraints), as in Isaac Lab: they replace isaacsim's pins
+# (e.g. numpy==2.3.1) instead of clashing with them.
 uv pip freeze | grep -iE '^(torch|torchvision|torchaudio|numpy|pillow|warp-lang|newton|isaacsim)(\[|=| @)' > "$ROOT/constraints.txt" || true
-log "Versiones fijadas para ProtoMotions:"; cat "$ROOT/constraints.txt"
+log "Versions pinned for ProtoMotions:"; cat "$ROOT/constraints.txt"
 
 log "ProtoMotions (backend Isaac Lab)"
 PM_INDEX=(--extra-index-url https://pypi.nvidia.com --extra-index-url https://download.pytorch.org/whl/cu128 --index-strategy unsafe-best-match)
 uv pip install -e "$ROOT/ProtoMotions[isaaclab]" --overrides "$ROOT/constraints.txt" "${PM_INDEX[@]}"
 uv pip install -r "$ROOT/ProtoMotions/requirements_isaaclab.txt" --overrides "$ROOT/constraints.txt" "${PM_INDEX[@]}"
 
-log "MuJoCo (compuerta de validación del runtime del juego)"
+log "MuJoCo (validation gate for the game runtime)"
 uv pip install "mujoco>=3"
 
-log "Limpieza de caché"
+log "Cache cleanup"
 uv cache clean
 USER_EOF
 
-log "Verificaciones (sin GPU)"
-# torch cu130 necesita un driver NVIDIA de la serie 580 o posterior.
-echo "Driver NVIDIA instalado: $(modinfo -F version nvidia 2>/dev/null || echo desconocido)"
+log "Checks (no GPU)"
+# torch cu130 needs an NVIDIA driver from the 580 series or later.
+echo "NVIDIA driver installed: $(modinfo -F version nvidia 2>/dev/null || echo unknown)"
 sudo -u ubuntu -H bash -euo pipefail <<'CHECK_EOF'
 source /opt/humanoid/venv/bin/activate
 python - <<'PY'
@@ -100,9 +100,9 @@ print("python", sys.version.split()[0])
 PY
 CHECK_EOF
 
-# Un archivo LFS sin bajar es un "pointer" de ~130 bytes y rompe la carga de modelos.
-# Solo se revisan las carpetas que bajamos a propósito (los modelos de G1 y el tracker continuo
-# de SOMA quedan como punteros y no se usan).
+# An undownloaded LFS file is a ~130-byte "pointer" and breaks model loading.
+# Only the folders we download on purpose are checked (the G1 models and the continuous SOMA
+# tracker stay as pointers and are not used).
 DATA="$ROOT/ProtoMotions/data"
 NEEDED=(
   "$DATA/pretrained_models/motion_tracker/anatomic_soma_bones_fsq"
@@ -112,41 +112,41 @@ NEEDED=(
 )
 bad=0
 for d in "${NEEDED[@]}"; do
-  [[ -f "$d/inference_last.ckpt" ]] || { echo "ERROR: falta $d/inference_last.ckpt"; bad=1; }
+  [[ -f "$d/inference_last.ckpt" ]] || { echo "ERROR: missing $d/inference_last.ckpt"; bad=1; }
   while IFS= read -r -d '' f; do
     if head -c 64 "$f" | grep -q "git-lfs.github.com/spec"; then
-      echo "ERROR: archivo LFS sin descargar: $f"; bad=1
+      echo "ERROR: undownloaded LFS file: $f"; bad=1
     fi
   done < <(find "$d" -type f -print0)
 done
 while IFS= read -r -d '' f; do
   if head -c 64 "$f" | grep -q "git-lfs.github.com/spec"; then
-    echo "ERROR: clip LFS sin descargar: $f"; bad=1
+    echo "ERROR: undownloaded LFS clip: $f"; bad=1
   fi
 done < <(find "$DATA/motion_for_trackers" -name '*soma*' -type f -print0)
 [[ $bad -eq 0 ]] || exit 1
 for d in "${NEEDED[@]}"; do ls -lh "$d/inference_last.ckpt"; done
 
-log "Script de entorno de ejecución"
+log "Runtime environment script"
 cat > "$ROOT/env.sh" <<'ENV_EOF'
-# Cargar con: source /opt/humanoid/env.sh
+# Load with: source /opt/humanoid/env.sh
 source /opt/humanoid/venv/bin/activate
 export PROTOMOTIONS_ROOT=/opt/humanoid/ProtoMotions
 export ISAACLAB_ROOT=/opt/humanoid/IsaacLab
-# La EULA de Isaac Sim solo se da por aceptada si Brandon guardó el parámetro.
+# The Isaac Sim EULA only counts as accepted if Brandon stored the parameter.
 if [[ "$(aws ssm get-parameter --name /humanoid/isaacsim/eula_accepted --query Parameter.Value --output text 2>/dev/null)" == "yes" ]]; then
   export OMNI_KIT_ACCEPT_EULA=YES
 else
-  echo "AVISO: la EULA de Isaac Sim no está aceptada (/humanoid/isaacsim/eula_accepted). Isaac Lab no arrancará." >&2
+  echo "WARNING: the Isaac Sim EULA is not accepted (/humanoid/isaacsim/eula_accepted). Isaac Lab will not start." >&2
 fi
 ENV_EOF
 chmod 644 "$ROOT/env.sh"
 
-log "Limpieza del sistema"
+log "System cleanup"
 apt-get clean
 rm -rf /var/lib/apt/lists/* /tmp/*
-# Que cada instancia nueva genere sus propias llaves e identidad.
+# Make every new instance generate its own keys and identity.
 rm -f /etc/ssh/ssh_host_*
 truncate -s 0 /etc/machine-id
 du -sh "$ROOT"
-log "Listo"
+log "Done"

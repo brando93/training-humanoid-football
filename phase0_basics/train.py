@@ -1,20 +1,20 @@
-"""Fase 0 — fundamentos de RL con el humanoide de Gymnasium (MuJoCo) y PPO.
+"""Phase 0 — RL fundamentals with the Gymnasium humanoid (MuJoCo) and PPO.
 
-Tres ejercicios, todos en el Mac y sin GPU:
+Three exercises, all on the Mac and without a GPU:
 
-  stand   Mantenerse de pie quieto: sin premio por avanzar, solo por seguir "vivo" (de pie).
-  walk    Caminar hacia adelante: la recompensa estándar de Humanoid-v5.
-  hack    Una recompensa mal diseñada a propósito, para ver cómo el agente hace trampa.
+  stand   Stand still: no reward for moving forward, only for staying "alive" (upright).
+  walk    Walk forward: the standard Humanoid-v5 reward.
+  hack    A deliberately badly designed reward, to see how the agent cheats.
 
-Conceptos que aparecen (ver phase0_basics/README.md):
-  - Observación: lo que el agente "siente" (posiciones y velocidades de articulaciones, etc.).
-  - Acción: lo que el agente decide (17 torques, uno por motor).
-  - Recompensa: el número que le dice si lo hizo bien. El agente optimiza ESO, no lo que quisimos decir.
-  - PPO: el algoritmo que ajusta la red para conseguir más recompensa, sin cambiarla de golpe.
+Concepts that show up (see phase0_basics/README.md):
+  - Observation: what the agent "feels" (joint positions and velocities, etc.).
+  - Action: what the agent decides (17 torques, one per motor).
+  - Reward: the number that tells it whether it did well. The agent optimizes THAT, not what we meant.
+  - PPO: the algorithm that adjusts the network to get more reward, without changing it abruptly.
 
-Uso:
+Usage:
   uv run python train.py --task stand --steps 300000
-  uv run tensorboard --logdir runs        (abrir http://localhost:6006)
+  uv run tensorboard --logdir runs        (open http://localhost:6006)
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ RUNS = Path(__file__).parent / "runs"
 
 
 class StandStillReward(gym.Wrapper):
-    """Premia estar de pie con el torso alto y quieto. Castiga moverse de su sitio."""
+    """Rewards standing with the torso high and still. Penalizes moving away from its spot."""
 
     def __init__(self, env: gym.Env):
         super().__init__(env)
@@ -52,23 +52,23 @@ class StandStillReward(gym.Wrapper):
         speed = float(np.linalg.norm(data.qvel[0:2]))
         effort = float(np.square(action).sum())
         reward = (
-            5.0                      # bono por seguir de pie (el episodio termina si cae)
-            + 2.0 * (torso_z - 1.0)  # torso alto
-            - 1.0 * drift            # no alejarse de donde empezó
-            - 0.5 * speed            # no moverse
-            - 0.1 * effort           # no gastar energía de más
+            5.0                      # bonus for staying upright (the episode ends on a fall)
+            + 2.0 * (torso_z - 1.0)  # torso high
+            - 1.0 * drift            # don't drift from the start
+            - 0.5 * speed            # don't move
+            - 0.1 * effort           # don't waste energy
         )
         info.update(torso_z=torso_z, drift=drift)
         return obs, reward, terminated, truncated, info
 
 
 class HackableReward(gym.Wrapper):
-    """Recompensa MAL diseñada: solo premia la velocidad hacia adelante del torso, sin pedir
-    estar de pie. Suele aprender a lanzarse hacia adelante o arrastrarse: reward hacking."""
+    """BADLY designed reward: only rewards the torso's forward velocity, without asking it
+    to stay upright. It usually learns to dive forward or crawl: reward hacking."""
 
     def step(self, action):
         obs, _, terminated, truncated, info = self.env.step(action)
-        reward = float(self.unwrapped.data.qvel[0])  # velocidad x del torso
+        reward = float(self.unwrapped.data.qvel[0])  # torso x velocity
         return obs, reward, terminated, truncated, info
 
 
@@ -78,16 +78,16 @@ def make_env(task: str, render_mode: str | None = None) -> gym.Env:
     if task == "stand":
         return StandStillReward(gym.make("Humanoid-v5", render_mode=render_mode, forward_reward_weight=0.0))
     if task == "hack":
-        # Sin terminar el episodio al caer: así el agente puede "explotar" la recompensa en el suelo.
+        # The episode does not end on a fall: so the agent can "exploit" the reward on the ground.
         return HackableReward(gym.make("Humanoid-v5", render_mode=render_mode, terminate_when_unhealthy=False))
-    raise ValueError(f"tarea desconocida: {task}")
+    raise ValueError(f"unknown task: {task}")
 
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--task", choices=["stand", "walk", "hack"], default="stand")
-    p.add_argument("--steps", type=int, default=300_000, help="pasos totales de simulación")
-    p.add_argument("--envs", type=int, default=8, help="entornos en paralelo (CPU)")
+    p.add_argument("--steps", type=int, default=300_000, help="total simulation steps")
+    p.add_argument("--envs", type=int, default=8, help="parallel environments (CPU)")
     p.add_argument("--seed", type=int, default=0)
     args = p.parse_args()
 
@@ -95,7 +95,7 @@ def main() -> None:
     run_dir.mkdir(parents=True, exist_ok=True)
 
     venv = make_vec_env(lambda: make_env(args.task), n_envs=args.envs, seed=args.seed)
-    # Normalizar observaciones y recompensas ayuda mucho a PPO en humanoides.
+    # Normalizing observations and rewards helps PPO a lot on humanoids.
     venv = VecNormalize(venv, norm_obs=True, norm_reward=True, clip_obs=10.0)
 
     model = PPO(
@@ -112,7 +112,7 @@ def main() -> None:
         policy_kwargs=dict(net_arch=dict(pi=[256, 256], vf=[256, 256])),
         tensorboard_log=str(RUNS / "tb"),
         seed=args.seed,
-        device="cpu",  # para redes chicas y simulación en CPU, la CPU es más rápida que MPS
+        device="cpu",  # for small networks and CPU simulation, the CPU is faster than MPS
         verbose=1,
     )
     model.learn(
@@ -123,7 +123,7 @@ def main() -> None:
     )
     model.save(run_dir / "final")
     venv.save(str(run_dir / "vecnormalize.pkl"))
-    print(f"Guardado en {run_dir}")
+    print(f"Saved to {run_dir}")
 
 
 if __name__ == "__main__":

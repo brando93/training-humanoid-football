@@ -1,10 +1,10 @@
-# Batería 3a — funciones básicas del futbolista en MuJoCo (2026-11-22)
+# Battery 3a — basic football-player skills in MuJoCo (2026-11-22)
 
-Tracker preentrenado de Anatomical SOMA (ProtoMotions), física MuJoCo en CPU (Mac), clips de CMU
-Motion Capture retargeteados con `retarget/cmu_to_anatomic_soma.py`.
-Criterio: ≥ 90% de clips sin caída y error de posición medio < 10 cm.
+Pretrained Anatomical SOMA tracker (ProtoMotions), MuJoCo physics on CPU (Mac), CMU Motion Capture
+clips retargeted with `retarget/cmu_to_anatomic_soma.py`.
+Criterion: ≥ 90% of clips without a fall and mean position error < 10 cm.
 
-| Habilidad | Clips | Éxito | Error pos. medio | Error pos. máx. | Error rot. medio | Jerk alto | ¿Pasa? |
+| Skill | Clips | Success | Mean pos. error | Max pos. error | Mean rot. error | High jerk | Pass? |
 |---|---|---|---|---|---|---|---|
 | arrancar | 3 | 100.0% | 6.3 cm | 27.2 cm | 27.8° | 6.6% | ✅ |
 | con_carrera | 2 | 100.0% | 10.5 cm | 25.0 cm | 29.7° | 13.8% | ❌ |
@@ -25,57 +25,57 @@ Criterio: ≥ 90% de clips sin caída y error de posición medio < 10 cm.
 | trote_a_carrera | 2 | 50.0% | 15.3 cm | 232.4 cm | 32.4° | 0.0% | ❌ |
 | un_pie | 3 | 66.7% | 10.9 cm | 50.3 cm | 35.7° | 17.6% | ❌ |
 
-**Resultado: 11/18 habilidades pasan.**
+**Result: 11/18 skills pass.**
 
-## Calidad del retargeting
-- Clips: 55. Error medio de la cinemática inversa: 3.7 cm (máx. 6.4 cm).
-- Deslizamiento de pies en contacto: 6.4 cm/s de media.
+## Retargeting quality
+- Clips: 55. Mean inverse-kinematics error: 3.7 cm (max 6.4 cm).
+- Foot sliding in contact: 6.4 cm/s on average.
 
-## Análisis (2026-11-22)
+## Analysis (2026-11-22)
 
-### La evaluación no es determinista
-Con los mismos clips, dos corridas dieron resultados distintos en habilidades de carrera y equilibrio
-(p. ej. "correr-parar-correr" 100% → 50%, "lateral corriendo" 50% → 100%, "un pie" 100% → 67%).
-Eso indica que el cuerpo está **en el límite** en esas habilidades: a veces lo logra y a veces no.
-Para afirmar ≥ 90% hace falta evaluar cada clip varias veces (pendiente: 5 repeticiones por clip).
+### Evaluation is not deterministic
+With the same clips, two tries gave different results on running and balance skills
+(e.g. "run-stop-run" 100% → 50%, "lateral running" 50% → 100%, "one foot" 100% → 67%).
+That means the body is **at its limit** on those skills: sometimes it succeeds and sometimes it doesn't.
+Claiming ≥ 90% needs each clip evaluated several times (see the 5-repetition measurement below).
 
-### Fallas por clip (evaluación individual)
-| Causa | Clips | ¿Limitación del cuerpo? |
+### Failures per clip (individual evaluation)
+| Cause | Clips | Body limitation? |
 |---|---|---|
-| Sujeto 143 (niño de 1,38 m) escalado a adulto: corre a ~6,7 m/s en clips < 2 s | 143_02, 143_03, 143_04 | No: prueba injusta (excluidos) |
-| Clips de ~1 s que empiezan en plena carrera | 78_06, 102_05, 104_37, 104_48 | No: no hay tiempo para engancharse |
-| Fallas reales | 127_14 (lateral corriendo), 124_11 (salto 2 pies), 140_01 (levantarse boca abajo) | Sí, en algunas corridas |
+| Subject 143 (a 1.38 m child) scaled to an adult: runs at ~6.7 m/s in clips < 2 s | 143_02, 143_03, 143_04 | No: unfair test (excluded) |
+| ~1 s clips that start mid-run | 78_06, 102_05, 104_37, 104_48 | No: no time to lock on |
+| Real failures | 127_14 (lateral running), 124_11 (two-footed jump), 140_01 (get up face-down) | Yes, on some tries |
 
-### Veredicto de la Fase 3a
-- **El cuerpo puede hacer todas las funciones básicas evaluadas**: cada una de las 18 habilidades tuvo éxito
-  en al menos una corrida, incluida la **patada a un balón de fútbol (6/6 clips en ambas corridas)**, frenar en
-  seco, cortes de 90°, lateral defensivo, hacia atrás, saltos y un pie.
-- **No las hace de forma fiable todavía** en carrera rápida, transiciones trote→carrera, un pie y levantarse boca
-  abajo. El tracker preentrenado nunca vio estos clips de CMU: es justo lo que corrige el ajuste fino (Fases 3b/3c,
-  en GPU) entrenando sobre estos movimientos y con comandos.
-- Calidad del retargeting: buena (error de cinemática inversa ~3 cm). El jerk (~15–25% de cuadros) sale en parte
-  del retargeting; un suavizado temporal es una mejora pendiente.
+### Phase 3a verdict
+- **The body can perform every basic skill evaluated**: each of the 18 skills succeeded
+  on at least one try, including **kicking a football (6/6 clips on both tries)**, hard
+  braking, 90° cuts, defensive lateral, backward, jumps and one foot.
+- **It doesn't do them reliably yet** on fast running, jog→run transitions, one foot and getting up
+  face-down. The pretrained tracker never saw these CMU clips: that is exactly what fine-tuning fixes (Phases 3b/3c,
+  on GPU) by training on these motions and with commands.
+- Retargeting quality: good (inverse kinematics error ~3 cm). The jerk (~15–25% of frames) partly comes
+  from the retargeting; temporal smoothing was a pending improvement (tested below).
 
-## Fiabilidad medida con 5 corridas por clip (2026-11-22)
-`retarget/eval_repeat.py`: la inferencia no fija semilla, así que repetir da estadística real (275 corridas).
+## Reliability measured with 5 tries per clip (2026-11-22)
+`retarget/eval_repeat.py`: inference doesn't fix a seed, so repeating gives real statistics (275 tries).
 
-- **47 de 54 clips salen bien las 5 veces.**
-- **Fallan siempre, con error idéntico (~25 cm):** 104_01, 104_37, 104_48 y 127_17. No es azar.
-  - 104_01 trae ~0,46 s sin datos (cadera en el origen) y luego un salto de 2,4 m. El retargeting ahora
-    recorta esos cuadros (`clean_trial`), pero el tramo que queda ya empieza en plena carrera y sigue
-    fallando (3/3 con 24,2 cm).
-  - 104_37, 104_48 y 127_17 son cortos (1–3 s) y empiezan a ~3,5–4 m/s. Como 16_08 y 127_09 también
-    empiezan en plena carrera y pasan, la causa exacta sigue abierta. Siguiente paso: buscar clips de
-    carrera más largos.
-- **Inestables de verdad:** 124_11 (dos pies, 20%), 144_05 (patada frontal, 60%), 140_03 (levantarse, 0%).
+- **47 of 54 clips succeed all 5 times.**
+- **Always fail, with identical error (~25 cm):** 104_01, 104_37, 104_48 and 127_17. It is not chance.
+  - 104_01 has ~0.46 s without data (pelvis at the origin) and then a 2.4 m jump. The retargeting now
+    trims those frames (`clean_trial`), but the remaining span already starts mid-run and still
+    fails (3/3 at 24.2 cm).
+  - 104_37, 104_48 and 127_17 are short (1–3 s) and start at ~3.5–4 m/s. Since 16_08 and 127_09 also
+    start mid-run and pass, the exact cause remains open. (On 2026-11-24 all four were replaced with
+    healthy clips of the same skills.)
+- **Truly unstable:** 124_11 (two feet, 20%), 144_05 (front kick, 60%), 140_03 (get up, 0%).
 
-### Suavizado del retargeting: descartado
-| Variante | Deslizamiento de pies | Jerk alto (sim) | Clips 100% |
+### Retargeting smoothing: dropped
+| Variant | Foot sliding | High jerk (sim) | Clips at 100% |
 |---|---|---|---|
-| Sin filtro | 6,4 cm/s | 14,9% | 47/54 |
-| Filtro 6 Hz entrada + salida de la IK | 10,1 cm/s | — | — |
-| Filtro 10 Hz solo entrada | 6,1 cm/s | 16,1% | 46/55 |
+| No filter | 6.4 cm/s | 14.9% | 47/54 |
+| 6 Hz filter on IK input + output | 10.1 cm/s | — | — |
+| 10 Hz filter on input only | 6.1 cm/s | 16.1% | 46/55 |
 
-Filtrar no baja el jerk de la simulación (lo produce el tracker, no el temblor del mocap) y empeora
-"un pie" (100% → 73%). Queda apagado (`--smooth-hz 0` por defecto). La mejora de fiabilidad tiene que
-venir del ajuste fino del tracker con estos clips (Fase 3b, GPU).
+Filtering doesn't lower the simulation's jerk (the tracker produces it, not mocap jitter) and worsens
+"one foot" (100% → 73%). It stays off (`--smooth-hz 0` by default). The reliability gain has to
+come from fine-tuning the tracker on these clips (Phase 3b, GPU).

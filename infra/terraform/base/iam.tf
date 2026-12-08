@@ -1,11 +1,11 @@
-# Roles con permisos mínimos. IAM es gratis.
+# Least-privilege roles. IAM is free.
 
 locals {
   artifacts_arn = aws_s3_bucket.artifacts.arn
 }
 
 # ---------------------------------------------------------------------------
-# Instancia de entrenamiento (EC2 GPU): instance profile, sin claves.
+# Training instance (EC2 GPU): instance profile, no keys.
 # ---------------------------------------------------------------------------
 data "aws_iam_policy_document" "ec2_trust" {
   statement {
@@ -64,7 +64,7 @@ resource "aws_iam_role_policy" "trainer" {
   policy = data.aws_iam_policy_document.trainer.json
 }
 
-# Session Manager (entrar a la instancia sin SSH ni llaves).
+# Session Manager (access the instance without SSH or keys).
 resource "aws_iam_role_policy_attachment" "trainer_ssm" {
   role       = aws_iam_role.trainer.name
   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
@@ -76,7 +76,7 @@ resource "aws_iam_instance_profile" "trainer" {
 }
 
 # ---------------------------------------------------------------------------
-# GitHub Actions: publicar el código en S3 tras cada merge a main.
+# GitHub Actions: publish the code to S3 after every merge to main.
 # ---------------------------------------------------------------------------
 data "aws_iam_policy_document" "gha_main_trust" {
   statement {

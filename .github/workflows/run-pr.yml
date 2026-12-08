@@ -1,10 +1,10 @@
-# Cuando una corrida termina (s3://.../reports/runs/<id>/DONE), publica sus videos en la rama `media`
-# (que solo guarda las últimas 7 corridas) y abre el PR run/<id> con el reporte y el checklist actualizado.
+# When a run finishes (s3://.../reports/runs/<id>/DONE), publishes its videos to the `media` branch
+# (which only keeps the latest 7 runs) and opens PR run/<id> with the report and the updated checklist.
 name: run-pr
 
 on:
   schedule:
-    # Respaldo: measure-run lo dispara al terminar. Corridas sin mejora (NO_IMPROVEMENT) no pasan por medición.
+    # Fallback: measure-run triggers it when done. Runs without improvement (NO_IMPROVEMENT) skip measurement.
     - cron: "37 19,23 * * *"
   workflow_dispatch:
 
@@ -41,7 +41,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Corridas terminadas sin PR
+      - name: Finished runs without a PR
         id: find
         run: |
           todo=""
@@ -50,45 +50,45 @@ jobs:
             n=$(gh pr list --state all --head "run/$id" --json number --jq length)
             [ "$n" = "0" ] && todo="$todo $id"
           done
-          echo "Pendientes:$todo"
+          echo "Pending:$todo"
           echo "runs=$todo" >> "$GITHUB_OUTPUT"
 
-      - name: Publicar videos y abrir PR
+      - name: Publish videos and open PR
         if: steps.find.outputs.runs != ''
         run: |
           pip install --quiet pyyaml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for id in ${{ steps.find.outputs.runs }}; do
-            # 1) Videos a la rama media: se reescribe como un solo commit con las últimas corridas.
+            # 1) Videos to the media branch: rewritten as a single commit with the latest runs.
             rm -rf /tmp/media && git worktree add -f /tmp/media origin/media 2>/dev/null || git worktree add -f --orphan -b media-tmp /tmp/media
             mkdir -p "/tmp/media/runs/$id"
             aws s3 sync "s3://$BUCKET/reports/runs/$id/media/" "/tmp/media/runs/$id/" --only-show-errors
             ( cd /tmp/media
               ls -1d runs/*/ | sort | head -n -"$KEEP_MEDIA_RUNS" | xargs -r rm -rf
               git checkout --orphan "media-new-$id" >/dev/null 2>&1
-              git add -A && git commit -qm "Media: últimas corridas (incluye $id)"
+              git add -A && git commit -qm "Media: latest runs (includes $id)"
               git push -qf origin "media-new-$id:media" )
             git worktree remove --force /tmp/media
-            # 2) Rama y PR con el reporte y el checklist actualizado.
+            # 2) Branch and PR with the report and the updated checklist.
             git checkout -q -B "run/$id" origin/main
             mkdir -p "reports/runs/$id"
             aws s3 sync "s3://$BUCKET/reports/runs/$id/report/" "reports/runs/$id/" --only-show-errors
             label=$(python -c "import json; print(json.load(open('reports/runs/$id/metrics.json'))['label'])")
             python retarget/update_checklist.py "reports/runs/$id/metrics.json" "$label"
-            git add "reports/runs/$id" docs/checklist_habilidades.md docs/checklist_history.json
-            git commit -qm "Corrida $id: reporte para review"
+            git add "reports/runs/$id" docs/skills_checklist.md docs/checklist_history.json
+            git commit -qm "Run $id: report for review"
             git push -q origin "run/$id"
-            { echo "> **Review de la corrida.** Mira los clips, copia el bloque de \"Tu review\" en **Review changes** y pon tu nota de naturalidad."
+            { echo "> **Run review.** Watch the clips, copy the \"Your review\" block into **Review changes** and add your naturalness scores."
               echo; cat "reports/runs/$id/README.md"; } > /tmp/body.md
-            verdict=$(python -c "import json; print(json.load(open('reports/runs/$id/metrics.json')).get('verdict', 'para revisar'))")
+            verdict=$(python -c "import json; print(json.load(open('reports/runs/$id/metrics.json')).get('verdict', 'to review'))")
             case "$verdict" in
-              rechazada*)
-                url=$(gh pr create --base main --head "run/$id" --title "⛔ Corrida $id: rechazada automáticamente" --body-file /tmp/body.md)
-                gh pr close "$url" --comment "Rechazada automáticamente ($verdict). Queda como registro; no hace falta revisarla."
+              rejected*|rechazada*)
+                url=$(gh pr create --base main --head "run/$id" --title "⛔ Run $id: automatically rejected" --body-file /tmp/body.md)
+                gh pr close "$url" --comment "Automatically rejected ($verdict). Kept as a record; no review needed."
                 ;;
               *)
-                gh pr create --base main --head "run/$id" --title "Corrida $id: review" --body-file /tmp/body.md
+                gh pr create --base main --head "run/$id" --title "Run $id: review" --body-file /tmp/body.md
                 ;;
             esac
           done

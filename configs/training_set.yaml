@@ -1,25 +1,25 @@
-# Clips de configs/skills_cmu.yaml que NO entran al ENTRENAMIENTO en GPU (retarget/pack_training_set.py).
-# La medición sigue usándolos: un clip excluido aparece como falla conocida hasta que se arregle.
-# Úsalo para clips con errores de datos (no del modelo): ProtoMotions da más peso a los clips que fallan,
-# así que un clip imposible de imitar gasta GPU sin enseñar nada.
+# Clips from configs/skills_cmu.yaml that are NOT used for GPU TRAINING (retarget/pack_training_set.py).
+# Measurement still uses them: an excluded clip shows up as a known failure until it is fixed.
+# Use it for clips with data errors (not model errors): ProtoMotions gives more weight to failing clips,
+# so a clip that is impossible to imitate burns GPU without teaching anything.
 #
-# 2026-11-24: los 4 clips rotos (104_01, 104_37, 104_48, 127_17) se reemplazaron en skills_cmu.yaml por
-# clips sanos de las mismas habilidades, así que hoy no hay exclusiones.
+# 2026-11-24: the 4 broken clips (104_01, 104_37, 104_48, 127_17) were replaced in skills_cmu.yaml with
+# healthy clips of the same skills, so there were no exclusions at that point.
 #
-# 2026-12-02: 12 clips que fallaron en TODAS las evaluaciones internas desde el 11-25 (corridas 2026-11-27-0032,
-# 2026-11-28-0002 y 2026-12-02-0542). Ni con 1/3 de la práctica puesta en ellos (peso 8, prueba 2026-12-02-0542)
-# se logró ninguno: este cuerpo no puede imitarlos así como están (caídas, suelo, saltos). Se vuelven a probar
-# cuando haya clips de reemplazo o un retarget mejor.
-excluir:
-  "141_33": "atras_y_lateral: falla siempre"
-  "141_31": "atras_y_lateral: falla siempre"
-  "90_16": "caer_seguro: falla siempre"
-  "127_23": "caer_seguro: falla siempre"
-  "141_03": "correr: falla siempre"
-  "141_19": "caminar: falla siempre"
-  "140_04": "suelo: falla siempre"
-  "49_03": "saltos: falla siempre"
-  "127_24": "suelo: falla siempre"
-  "16_15": "caminar: falla siempre"
-  "141_34": "correr: falla siempre"
-  "104_55": "arrancar_y_frenar: falla siempre"
+# 2026-12-02: 12 clips that failed EVERY internal evaluation since 11-25 (runs 2026-11-27-0032,
+# 2026-11-28-0002 and 2026-12-02-0542). Not even with 1/3 of the practice spent on them (weight 8, test 2026-12-02-0542)
+# did any succeed: this body cannot imitate them as they are (falls, ground, jumps). They will be retried
+# once there are replacement clips or a better retarget.
+exclude:
+  "141_33": "atras_y_lateral: always fails"
+  "141_31": "atras_y_lateral: always fails"
+  "90_16": "caer_seguro: always fails"
+  "127_23": "caer_seguro: always fails"
+  "141_03": "correr: always fails"
+  "141_19": "caminar: always fails"
+  "140_04": "suelo: always fails"
+  "49_03": "saltos: always fails"
+  "127_24": "suelo: always fails"
+  "16_15": "caminar: always fails"
+  "141_34": "correr: always fails"
+  "104_55": "arrancar_y_frenar: always fails"

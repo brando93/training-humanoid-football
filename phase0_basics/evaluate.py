@@ -1,13 +1,13 @@
-"""Evalúa una política entrenada: métricas y video.
+"""Evaluates a trained policy: metrics and video.
 
   uv run python evaluate.py --task stand
   uv run python evaluate.py --task walk --episodes 5
 
-Métricas:
-  - duración: cuántos pasos aguanta de pie (máximo 1000 = 15 s de simulación)
-  - caídas: episodios que terminan antes por caerse
-  - distancia: cuánto avanzó en x (para "walk" debe crecer; para "stand" debe ser ~0)
-El video queda en runs/<tarea>_s<seed>/video.mp4.
+Metrics:
+  - duration: how many steps it stays upright (max 1000 = 15 s of simulation)
+  - falls: episodes that end early because of a fall
+  - distance: how far it moved in x (for "walk" it should grow; for "stand" it should be ~0)
+The video is saved to runs/<task>_s<seed>/video.mp4.
 """
 
 from __future__ import annotations
@@ -47,8 +47,8 @@ def main() -> None:
             obs, _, dones, infos = venv.step(action)
             steps += 1
             done = bool(dones[0])
-            # Humanoid-v5 reporta x_position en info; al terminar, el entorno ya se reinició,
-            # así que usamos el último valor reportado y no qpos.
+            # Humanoid-v5 reports x_position in info; at the end the environment has already reset,
+            # so we use the last reported value instead of qpos.
             last_x = float(infos[0].get("x_position", last_x))
             if ep == 0 and steps % 2 == 0:
                 frames.append(venv.envs[0].render())
@@ -57,10 +57,10 @@ def main() -> None:
         lengths.append(steps)
         distances.append(last_x - start_x)
 
-    print(f"Episodios: {args.episodes}")
-    print(f"Duración media: {np.mean(lengths):.0f} pasos (máx. 1000)")
-    print(f"Caídas: {falls}/{args.episodes}")
-    print(f"Distancia media en x: {np.mean(distances):.2f} m")
+    print(f"Episodes: {args.episodes}")
+    print(f"Mean duration: {np.mean(lengths):.0f} steps (max 1000)")
+    print(f"Falls: {falls}/{args.episodes}")
+    print(f"Mean x distance: {np.mean(distances):.2f} m")
     video = run_dir / "video.mp4"
     imageio.mimsave(video, frames, fps=33)
     print(f"Video: {video}")
