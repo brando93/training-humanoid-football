@@ -6,6 +6,8 @@
 #  3. Uploads report and clips to S3 and marks DONE; run-pr.yml opens the PR.
 # Usage: scripts/measure-run.sh [RUN_ID]   (no RUN_ID: the latest run with TRAINED and without DONE)
 #        scripts/measure-run.sh 2026-12-06-base   -> baseline measurement of the approved model (no training)
+#  SKIP_UPLOAD=1: stop after step 2 (the workflow refreshes its 1 h AWS credentials before uploading).
+#  UPLOAD_ONLY=1 scripts/measure-run.sh RUN_ID: only step 3, for a run already measured on this machine.
 set -euo pipefail
 BUCKET=s3://humanoid-artifacts-611606529792
 REPO="$(cd "$(dirname "$0")/.." && pwd)"; cd "$REPO"
@@ -14,6 +16,18 @@ PY="${PY_BIN:-$REPO/phase0_basics/.venv/bin/python}"
 export PY_BIN="$PY" PM_ROOT="${PM_ROOT:-$REPO/third_party/ProtoMotions}"
 NVIDIA_CKPT="data/pretrained_models/motion_tracker/anatomic_soma_bones_fsq/inference_last.ckpt"  # relative to ProtoMotions
 s3() { aws s3 "$@" "${P[@]}" --only-show-errors; }
+
+upload() {  # step 3: report and clips to S3, DONE marker
+  echo "== [3/3] uploading report and clips $(date +%T)"
+  s3 sync "reports/runs/$1/" "$BUCKET/reports/runs/$1/report/"
+  s3 sync "$REPO/data/run-$1/media/runs/$1/" "$BUCKET/reports/runs/$1/media/"
+  date -u +%FT%TZ | aws s3 cp "${P[@]}" - "$BUCKET/reports/runs/$1/DONE" --only-show-errors
+  echo "== UPLOADED ($1)"
+}
+if [[ -n "${UPLOAD_ONLY:-}" ]]; then
+  [[ -n "${1:-}" ]] || { echo "UPLOAD_ONLY needs a RUN_ID"; exit 1; }
+  upload "$1"; exit 0
+fi
 
 RUN_ID="${1:-}"
 if [[ -z "$RUN_ID" ]]; then
@@ -74,9 +88,6 @@ WORKERS="${WORKERS:-8}" "$PY" retarget/make_run_report.py --eval "data/cmu_motio
   --notes "Starts from: $PREV_LABEL. Trained $train_min min (cumulative steps: $steps)." \
   --prev-checkpoint "$PREV_CKPT" --train-status "$D/safe_train.json" --prev-eval "$D/prev_eval.json"
 cp "data/cmu_motions/repeat_$RUN_ID.json" "reports/runs/$RUN_ID/eval.json"
-echo "== [3/3] uploading report and clips $(date +%T)"
-s3 sync "reports/runs/$RUN_ID/" "$BUCKET/reports/runs/$RUN_ID/report/"
-s3 sync "$MEDIA/runs/$RUN_ID/" "$BUCKET/reports/runs/$RUN_ID/media/"
-date -u +%FT%TZ | aws s3 cp "${P[@]}" - "$BUCKET/reports/runs/$RUN_ID/DONE" --only-show-errors
-echo "== MEASUREMENT DONE ($RUN_ID) in $(( ($(date +%s) - t0) / 60 )) min"
+echo "== MEASURED ($RUN_ID) in $(( ($(date +%s) - t0) / 60 )) min"
 echo "run_id=$RUN_ID" >> "${GITHUB_OUTPUT:-/dev/null}"
+[[ -n "${SKIP_UPLOAD:-}" ]] || upload "$RUN_ID"

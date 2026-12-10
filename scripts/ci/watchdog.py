@@ -159,8 +159,8 @@ def main() -> None:
                   "If something breaks, the comment starts with 🚨 and mentions you."])
         num = url.rstrip("/").split("/")[-1]
     subprocess.run(["gh", "issue", "comment", num, "--body", body], check=True)
-    if alerts:
-        sys.exit(1)  # the workflow goes red: GitHub's failure email arrives too
+    # No red workflow on alerts: the 🚨 comment that mentions you is the notification. A red watchdog only
+    # duplicated the failure email of the workflow it reports on.
 
 
 if __name__ == "__main__":

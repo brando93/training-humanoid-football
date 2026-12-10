@@ -139,3 +139,12 @@ Format of each entry:
   `vs_previous` / `defects` / `comments`; the parser still accepts the Spanish keys. The watchdog renames the
   existing issue to "Daily training status" on its next run.
 - **No effect on training:** recipes keep the same values (only their names changed); the run marker key is unchanged.
+
+## 2026-12-10 — Measurement upload failed on expired AWS credentials
+- measure-run failed on 12-09 and 12-10 at the last step (`ExpiredToken` on S3). Measuring 88 clips ×5 plus the
+  comparison clips now takes ~2 h 15 min, and the OIDC session of `humanoid-gha-runs` lasts 1 h. Nothing was uploaded,
+  so runs 2026-12-08-0459 and 2026-12-10-0615 have no DONE and no PR.
+- Fix without touching IAM: `measure-run.sh` stops before uploading (`SKIP_UPLOAD=1`), the workflow takes fresh
+  credentials and uploads in a separate step (`UPLOAD_ONLY=1`). Job timeout 150 → 240 min (it was close to the limit).
+- The watchdog no longer turns its own workflow red on alerts: the 🚨 comment is the notification; the red run only
+  duplicated the failure email.

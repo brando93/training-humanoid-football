@@ -31,7 +31,7 @@ env:
 jobs:
   measure:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 240 # 88 clips ×5 + comparison clips take ~2 h 15 min
     env:
       GH_TOKEN: ${{ github.token }}
       SMOKE: ${{ github.ref != 'refs/heads/main' && '1' || '' }}
@@ -92,7 +92,18 @@ jobs:
         if: steps.pending.outputs.go == '1' && env.SMOKE != '1'
         run: |
           export PY_BIN="$PWD/.venv-ci/bin/python" PM_ROOT="$PWD/third_party/ProtoMotions" WORKERS=$(nproc)
-          scripts/measure-run.sh ${{ steps.pending.outputs.run_id }}
+          SKIP_UPLOAD=1 scripts/measure-run.sh ${{ steps.pending.outputs.run_id }}
+
+      # The OIDC session lasts 1 h and measuring takes ~2 h: fresh credentials before uploading.
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.measure.outputs.run_id != ''
+        with:
+          role-to-assume: arn:aws:iam::611606529792:role/humanoid-gha-runs
+          aws-region: us-east-1
+
+      - name: Upload report and clips
+        if: steps.measure.outputs.run_id != ''
+        run: UPLOAD_ONLY=1 scripts/measure-run.sh ${{ steps.measure.outputs.run_id }}
 
       - name: Open the PR
         if: steps.measure.outputs.run_id != ''
