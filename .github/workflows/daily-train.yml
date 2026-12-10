@@ -1,14 +1,14 @@
-# Corrida diaria de entrenamiento (Fase 3b). Lanza UNA instancia GPU spot que entrena, mide, graba y sube
-# el reporte a S3; luego run-pr.yml abre el PR para la review de Brandon.
-# No lanza si hay un PR de corrida esperando review: el ciclo avanza al ritmo de las reviews y no gasta de más.
-# Los PR de medición de base (run/*-base) no frenan: no traen un modelo nuevo.
-# Seguros: launch template (apagado forzado 90 min) + freno de costos (Lambda) + bloqueo en el lanzador.
+# Daily training run (Phase 3b). Launches ONE spot GPU instance that trains and uploads the result to S3;
+# measure-run.yml then measures it and run-pr.yml opens the PR for Brandon's review.
+# Does not launch while a run PR awaits review: the loop moves at the pace of reviews and never overspends.
+# Baseline measurement PRs (run/*-base) do not block: they carry no new model.
+# Safeguards: launch template (forced shutdown at 90 min) + cost guard (Lambda) + lock in the launcher.
 name: daily-train
 
 on:
   schedule:
-    - cron: "7 16 * * *" # 10:07 en Costa Rica (UTC-6)
-    - cron: "7 20 * * *" # segundo intento si a las 16:07 no hubo capacidad spot (si ya lanzó, no hace nada)
+    - cron: "7 16 * * *" # 10:07 in Costa Rica (UTC-6)
+    - cron: "7 20 * * *" # second attempt if there was no spot capacity at 16:07 (no-op if it already launched)
   workflow_dispatch:
 
 permissions:
@@ -29,18 +29,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: ¿Hay una corrida esperando review o ya se lanzó hoy?
+      - name: Is a run awaiting review, or did one already launch today?
         id: gate
         run: |
           launched=$(gh run list --workflow daily-train.yml --status success --created ">=$(date -u +%F)" --json databaseId --jq length)
           if [ "${{ github.event_name }}" = "schedule" ] && [ "$launched" != "0" ]; then
-            echo "Ya hubo un intento exitoso hoy: no se lanza otra." >> "$GITHUB_STEP_SUMMARY"
+            echo "There was already a successful attempt today: not launching another." >> "$GITHUB_STEP_SUMMARY"
             echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           pending=$(gh pr list --state open --json headRefName --jq '[.[] | select((.headRefName | startswith("run/")) and (.headRefName | endswith("-base") | not))] | length')
-          echo "PRs de corrida abiertos: $pending"
+          echo "Open run PRs: $pending"
           if [ "$pending" != "0" ]; then
-            echo "Hay una corrida esperando tu review: no se lanza otra." >> "$GITHUB_STEP_SUMMARY"
+            echo "A run is waiting for your review: not launching another." >> "$GITHUB_STEP_SUMMARY"
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -50,9 +50,9 @@ jobs:
           role-to-assume: arn:aws:iam::611606529792:role/humanoid-gha-launcher
           aws-region: us-east-1
 
-      - name: Lanzar corrida
+      - name: Launch run
         if: steps.gate.outputs.skip != 'true'
         run: |
-          # g6.xlarge primero (2026-11-25): misma L4 y misma velocidad (~11 s/época) que g6.2xlarge, spot ~20 % más barata.
+          # g6.xlarge first (2026-11-25): same L4 and speed (~11 s/epoch) as g6.2xlarge, spot ~20% cheaper.
           id=$(scripts/launch-trainer.sh g6.xlarge --run || scripts/launch-trainer.sh g6.2xlarge --run || scripts/launch-trainer.sh g4dn.2xlarge --run)
-          echo "Corrida lanzada: $id" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Run launched: $id" | tee -a "$GITHUB_STEP_SUMMARY"

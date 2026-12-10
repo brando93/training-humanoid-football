@@ -1,6 +1,6 @@
-# Stack base: identidad de GitHub Actions en AWS (OIDC).
-# Más adelante aquí se agregan VPC, buckets de datos, launch template, etc.
-# Costo actual de este stack: $0 (IAM y OIDC son gratis).
+# Base stack: GitHub Actions identity in AWS (OIDC).
+# VPC, data buckets, launch template, etc. live in the other files of this stack.
+# Fixed cost of this file: $0 (IAM and OIDC are free).
 
 terraform {
   required_version = ">= 1.10"

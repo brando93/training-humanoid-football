@@ -1,10 +1,10 @@
-"""Evalúa cada clip retargeteado N veces en MuJoCo para medir su fiabilidad real.
+"""Evaluates each retargeted clip N times in MuJoCo to measure its real reliability.
 
-La inferencia de ProtoMotions no fija semilla: cada corrida es distinta, así que repetir da estadística.
-Escribe data/cmu_motions/<salida>.json y, por habilidad, la tasa de éxito sobre todas las corridas.
+ProtoMotions inference does not fix a seed: every try is different, so repeating gives statistics.
+Writes data/cmu_motions/<output>.json and, per skill, the success rate over all tries.
 
-Uso (desde la raíz del repo):
-  REPEATS=5 WORKERS=10 phase0_basics/.venv/bin/python retarget/eval_repeat.py [salida] [trial ...]
+Usage (from the repo root):
+  REPEATS=5 WORKERS=10 phase0_basics/.venv/bin/python retarget/eval_repeat.py [output] [trial ...]
 """
 import json
 import os
@@ -56,10 +56,10 @@ def main() -> None:
     out = {"repeats": n, "motions_dir": str(rb.MOTIONS), "jerk_pct_mean": round(sum(jerks) / len(jerks), 2) if jerks else None, "clips": dict(sorted(res.items())),
            "skills": {s: round(sum(v) / len(v), 3) for s, v in sorted(by.items())}}
     (rb.MOTIONS / f"{tag}.json").write_text(json.dumps(out, indent=2))
-    print("\nÉxito por habilidad (todas las corridas):")
+    print("\nSuccess per skill (all tries):")
     for s, p in out["skills"].items():
         print(f"  {s:22} {p*100:5.1f}%")
-    print(f"Jerk alto medio: {out['jerk_pct_mean']}%  |  clips 100%: {sum(r['success'] == 1 for r in res.values())}/{len(res)}")
+    print(f"Mean high jerk: {out['jerk_pct_mean']}%  |  clips 100%: {sum(r['success'] == 1 for r in res.values())}/{len(res)}")
 
 
 if __name__ == "__main__":

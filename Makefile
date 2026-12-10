@@ -1,21 +1,21 @@
-# Todo comando que toque AWS pasa por check-account primero.
+# Every command that touches AWS goes through check-account first.
 export AWS_PROFILE := humanoid
 export AWS_REGION := us-east-1
 
 .PHONY: help login check-account scan hooks ami ami-validate ami-cleanup ami-kill-build local-env soma-mujoco-eval checklist preflight
 
 help:
-	@echo "make login          - inicia sesión SSO (perfil humanoid)"
-	@echo "make check-account  - verifica que el perfil apunte a la cuenta del proyecto"
-	@echo "make scan           - busca secretos en todo el historial con gitleaks"
-	@echo "make hooks          - instala el hook pre-commit de gitleaks"
-	@echo "make ami-validate   - valida la plantilla de Packer"
-	@echo "make ami            - construye la AMI de entrenamiento (~\$$0,20 por build)"
-	@echo "make ami-cleanup    - borra AMIs viejas y sus snapshots (conserva la más reciente)"
-	@echo "make local-env      - instala el entorno local único (Fase 0 + ProtoMotions/MuJoCo)"
-	@echo "make soma-mujoco-eval - evalúa el tracker Anatomical SOMA en MuJoCo, en el Mac"
-	@echo "make checklist        - mide cada clip 5 veces en MuJoCo y actualiza docs/checklist_habilidades.md"
-	@echo "make preflight        - revisión previa (\$$0) obligatoria antes de una corrida de GPU con cambios"
+	@echo "make login          - SSO sign-in (humanoid profile)"
+	@echo "make check-account  - verifies the profile points to the project account"
+	@echo "make scan           - scans the whole history for secrets with gitleaks"
+	@echo "make hooks          - installs the gitleaks pre-commit hook"
+	@echo "make ami-validate   - validates the Packer template"
+	@echo "make ami            - builds the training AMI (~\$$0.20 per build)"
+	@echo "make ami-cleanup    - deletes old AMIs and their snapshots (keeps the latest)"
+	@echo "make local-env      - installs the single local environment (Phase 0 + ProtoMotions/MuJoCo)"
+	@echo "make soma-mujoco-eval - evaluates the Anatomical SOMA tracker in MuJoCo, on the Mac"
+	@echo "make checklist        - measures each clip 5 times in MuJoCo and updates docs/skills_checklist.md"
+	@echo "make preflight        - pre-flight check (\$$0), required before a GPU run with changes"
 
 login:
 	aws sso login --profile $(AWS_PROFILE)
@@ -28,22 +28,22 @@ scan:
 
 hooks:
 	@cp scripts/pre-commit.sh .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
-	@echo "Hook pre-commit instalado (gitleaks)."
+	@echo "Pre-commit hook installed (gitleaks)."
 
 ami-validate:
 	cd infra/packer && packer init . && packer fmt -check . && packer validate .
 
-# PACKER_FLAGS=-on-error=abort deja viva la instancia si falla, para depurar por SSM.
-# ¡Cuesta mientras siga encendida! Terminarla al acabar (make ami-kill-build).
+# PACKER_FLAGS=-on-error=abort keeps the instance alive on failure, to debug via SSM.
+# It costs money while running! Terminate it when done (make ami-kill-build).
 PACKER_FLAGS ?=
 
 ami: check-account ami-validate
-	@command -v session-manager-plugin >/dev/null || { echo "Falta session-manager-plugin: brew install --cask session-manager-plugin"; exit 1; }
+	@command -v session-manager-plugin >/dev/null || { echo "Missing session-manager-plugin: brew install --cask session-manager-plugin"; exit 1; }
 	cd infra/packer && packer build -timestamp-ui $(PACKER_FLAGS) .
 
 ami-kill-build: check-account
 	@ids=$$(aws ec2 describe-instances --filters Name=tag:Name,Values=humanoid-packer-build Name=instance-state-name,Values=pending,running,stopping,stopped --query 'Reservations[].Instances[].InstanceId' --output text); \
-	if [ -n "$$ids" ]; then aws ec2 terminate-instances --instance-ids $$ids --query 'TerminatingInstances[].InstanceId' --output text; else echo "No hay instancias de build vivas."; fi
+	if [ -n "$$ids" ]; then aws ec2 terminate-instances --instance-ids $$ids --query 'TerminatingInstances[].InstanceId' --output text; else echo "No live build instances."; fi
 
 ami-cleanup: check-account
 	./infra/packer/scripts/cleanup-old-amis.sh 1
@@ -54,8 +54,8 @@ local-env:
 soma-mujoco-eval:
 	./scripts/soma-mujoco-eval.sh
 
-# Medición completa (~20 min en el Mac) + checklist. CHECKPOINT=... para medir un tracker propio (Fase 3b).
-CHECKLIST_LABEL ?= Tracker NVIDIA preentrenado, sin ajuste
+# Full measurement (~20 min on the Mac) + checklist. CHECKPOINT=... to measure our own tracker (Phase 3b).
+CHECKLIST_LABEL ?= Pretrained NVIDIA tracker, no fine-tuning
 checklist:
 	REPEATS=5 WORKERS=10 phase0_basics/.venv/bin/python retarget/eval_repeat.py repeat_latest
 	phase0_basics/.venv/bin/python retarget/update_checklist.py data/cmu_motions/repeat_latest.json "$(CHECKLIST_LABEL)"

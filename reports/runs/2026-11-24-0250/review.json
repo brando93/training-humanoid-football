@@ -4,7 +4,7 @@
  "reviewer": "brando93",
  "date": "2026-11-24",
  "url": "https://github.com/brando93/training-humanoid-football/pull/8#pullrequestreview-6034060817",
- "naturalidad": {
+ "naturalness": {
   "un_pie": 5,
   "caminar_atras": 5,
   "caminar_lateral": 5,
@@ -23,102 +23,102 @@
   "saltos_un_pie": 5,
   "gesto_patada": 4
  },
- "detalle": {
+ "detail": {
   "un_pie": {
-   "nota": 5,
-   "vs_anterior": "igual",
-   "defectos": []
+   "score": 5,
+   "vs_previous": "same",
+   "defects": []
   },
   "caminar_atras": {
-   "nota": 5,
-   "vs_anterior": "igual",
-   "defectos": []
+   "score": 5,
+   "vs_previous": "same",
+   "defects": []
   },
   "caminar_lateral": {
-   "nota": 5,
-   "vs_anterior": "igual",
-   "defectos": []
+   "score": 5,
+   "vs_previous": "same",
+   "defects": []
   },
   "correr": {
-   "nota": 4,
-   "vs_anterior": "igual",
-   "defectos": [
-    "final_inestable"
+   "score": 4,
+   "vs_previous": "same",
+   "defects": [
+    "unstable_end"
    ]
   },
   "arrancar": {
-   "nota": 5,
-   "vs_anterior": "igual",
-   "defectos": []
+   "score": 5,
+   "vs_previous": "same",
+   "defects": []
   },
   "frenar": {
-   "nota": 5,
-   "vs_anterior": "igual",
-   "defectos": []
+   "score": 5,
+   "vs_previous": "same",
+   "defects": []
   },
   "saltar_dos_pies": {
-   "nota": 5,
-   "vs_anterior": "igual",
-   "defectos": []
+   "score": 5,
+   "vs_previous": "same",
+   "defects": []
   },
   "levantarse": {
-   "nota": 5,
-   "vs_anterior": "igual",
-   "defectos": []
+   "score": 5,
+   "vs_previous": "same",
+   "defects": []
   },
   "trote_a_carrera": {
-   "nota": 4,
-   "vs_anterior": "igual",
-   "defectos": [
-    "final_inestable"
+   "score": 4,
+   "vs_previous": "same",
+   "defects": [
+    "unstable_end"
    ]
   },
   "correr_parar_correr": {
-   "nota": 4,
-   "vs_anterior": "igual",
-   "defectos": [
-    "final_inestable"
+   "score": 4,
+   "vs_previous": "same",
+   "defects": [
+    "unstable_end"
    ]
   },
   "corte_90_trote": {
-   "nota": 5,
-   "vs_anterior": "igual",
-   "defectos": []
+   "score": 5,
+   "vs_previous": "same",
+   "defects": []
   },
   "corte_90_carrera": {
-   "nota": 4,
-   "vs_anterior": "igual",
-   "defectos": [
-    "final_inestable"
+   "score": 4,
+   "vs_previous": "same",
+   "defects": [
+    "unstable_end"
    ]
   },
   "giro_corriendo": {
-   "nota": 5,
-   "vs_anterior": "igual",
-   "defectos": []
+   "score": 5,
+   "vs_previous": "same",
+   "defects": []
   },
   "lateral_corriendo": {
-   "nota": 5,
-   "vs_anterior": "igual",
-   "defectos": []
+   "score": 5,
+   "vs_previous": "same",
+   "defects": []
   },
   "salto_con_carrera": {
-   "nota": 5,
-   "vs_anterior": "igual",
-   "defectos": []
+   "score": 5,
+   "vs_previous": "same",
+   "defects": []
   },
   "saltos_un_pie": {
-   "nota": 5,
-   "vs_anterior": "igual",
-   "defectos": []
+   "score": 5,
+   "vs_previous": "same",
+   "defects": []
   },
   "gesto_patada": {
-   "nota": 4,
-   "vs_anterior": "igual",
-   "defectos": [
-    "final_inestable"
+   "score": 4,
+   "vs_previous": "same",
+   "defects": [
+    "unstable_end"
    ]
   }
  },
- "comentarios": "Overall, the humanoid movements look natural and realistic. Most actions are well executed, with good balance and smooth transitions. However, some movements still have stability issues at the end. In particular, running, transitioning from jogging to running, stopping and restarting, running 90-degree cuts, and the football kicking gesture need improvement. The humanoid sometimes loses balance or falls at the end of these movements. It should maintain a stable posture and recover its balance naturally after completing each action."
+ "comments": "Overall, the humanoid movements look natural and realistic. Most actions are well executed, with good balance and smooth transitions. However, some movements still have stability issues at the end. In particular, running, transitioning from jogging to running, stopping and restarting, running 90-degree cuts, and the football kicking gesture need improvement. The humanoid sometimes loses balance or falls at the end of these movements. It should maintain a stable posture and recover its balance naturally after completing each action."
 }

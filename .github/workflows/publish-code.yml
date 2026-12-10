@@ -1,5 +1,5 @@
-# En cada merge a main, empaqueta el repo y lo sube a S3.
-# La instancia de entrenamiento baja el código de ahí: nunca necesita un token de GitHub.
+# On every merge to main, packages the repo and uploads it to S3.
+# The training instance downloads the code from there: it never needs a GitHub token.
 name: publish-code
 
 on:
@@ -26,7 +26,7 @@ jobs:
           role-to-assume: arn:aws:iam::611606529792:role/humanoid-gha-publish-code
           aws-region: us-east-1
 
-      - name: Empaquetar y subir
+      - name: Package and upload
         env:
           BUCKET: humanoid-artifacts-611606529792
         run: |

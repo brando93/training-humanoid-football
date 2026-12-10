@@ -1,10 +1,12 @@
-"""Lee la review de Brandon en un PR de corrida (bloque YAML con `naturalidad:`) y la guarda.
+"""Reads Brandon's review on a run PR (YAML block with `naturalness:`) and stores it.
 
-Escribe:
-  reports/runs/<run_id>/review.json   la review de esa corrida
-  docs/naturalness_reviews.json       la última nota de cada habilidad (la usa update_checklist.py: >= 4 = natural)
+Writes:
+  reports/runs/<run_id>/review.json   the review of that run
+  docs/naturalness_reviews.json       the latest score per skill (used by update_checklist.py: >= 4 = natural)
 
-Uso (con gh autenticado, o GH_TOKEN en Actions):
+The older Spanish keys (naturalidad / nota / vs_anterior / defectos / comentarios) are still accepted.
+
+Usage (with gh authenticated, or GH_TOKEN in Actions):
   python retarget/apply_review.py --pr 3 [--reviewer brando93]
 """
 from __future__ import annotations
@@ -20,17 +22,29 @@ import yaml
 REPO = Path(__file__).resolve().parents[1]
 AGG = REPO / "docs" / "naturalness_reviews.json"
 BLOCK = re.compile(r"```ya?ml\s*\n(.*?)```", re.S)
-# Etiquetas de defecto: cada una corresponde a un ajuste concreto (docs/review_guide.md).
-DEFECTOS = {"patina", "rigido", "brusco", "se_cae", "final_inestable", "postura_rara", "brazos_raros", "falla", "otro"}
-VS = {"mejor", "igual", "peor"}
+TOP_KEYS = ("naturalness", "naturalidad")
+# Defect tags: each maps to a concrete adjustment (docs/review_guide.md).
+DEFECTS = {"sliding", "stiff", "jerky", "falls", "unstable_end", "odd_posture", "odd_arms", "fails", "other"}
+LEGACY_DEFECTS = {"patina": "sliding", "rigido": "stiff", "brusco": "jerky", "se_cae": "falls",
+                  "final_inestable": "unstable_end", "postura_rara": "odd_posture", "brazos_raros": "odd_arms",
+                  "falla": "fails", "otro": "other"}
+VS = {"better", "same", "worse"}
+LEGACY_VS = {"mejor": "better", "igual": "same", "peor": "worse"}
 
 
 def gh(path: str) -> list | dict:
     return json.loads(subprocess.run(["gh", "api", "--paginate", path], check=True, capture_output=True, text=True).stdout)
 
 
+def top(data: dict) -> dict | None:
+    for k in TOP_KEYS:
+        if k in data:
+            return data[k] or {}
+    return None
+
+
 def find_review(pr: int, reviewer: str) -> tuple[dict, str, str] | None:
-    """Último bloque `naturalidad:` del revisor, en reviews o comentarios del PR."""
+    """The reviewer's latest `naturalness:` block, in the PR's reviews or comments."""
     texts = []
     for r in gh(f"repos/{{owner}}/{{repo}}/pulls/{pr}/reviews"):
         if r["user"]["login"] == reviewer and r.get("body"):
@@ -39,16 +53,19 @@ def find_review(pr: int, reviewer: str) -> tuple[dict, str, str] | None:
         if c["user"]["login"] == reviewer:
             texts.append((c["created_at"], c["body"], c["html_url"]))
     for when, body, url in sorted(texts, reverse=True):
-        # Con o sin ```yaml: primero los bloques cercados; si no hay, el cuerpo entero (desde `naturalidad:`).
+        # With or without ```yaml: fenced blocks first; if none, the whole body (from the top key).
         chunks = [m.group(1) for m in BLOCK.finditer(body)]
-        if not chunks and "naturalidad:" in body:
-            chunks = [body[body.index("naturalidad:"):]]
+        if not chunks:
+            for k in TOP_KEYS:
+                if f"{k}:" in body:
+                    chunks = [body[body.index(f"{k}:"):]]
+                    break
         for chunk in chunks:
             try:
                 data = yaml.safe_load(chunk) or {}
             except yaml.YAMLError:
                 continue
-            if isinstance(data, dict) and "naturalidad" in data:
+            if isinstance(data, dict) and top(data) is not None:
                 return data, when, url
     return None
 
@@ -60,44 +77,48 @@ def main() -> None:
     args = ap.parse_args()
     branch = gh(f"repos/{{owner}}/{{repo}}/pulls/{args.pr}")["head"]["ref"]
     if not branch.startswith("run/"):
-        raise SystemExit(f"El PR {args.pr} no es de una corrida (rama {branch}).")
+        raise SystemExit(f"PR {args.pr} is not a training run (branch {branch}).")
     run_id = branch.removeprefix("run/")
     found = find_review(args.pr, args.reviewer)
     if not found:
-        raise SystemExit("No hay bloque `naturalidad:` del revisor todavía.")
+        raise SystemExit("No `naturalness:` block from the reviewer yet.")
     data, when, url = found
-    notas, detalle = {}, {}
-    for k, v in (data.get("naturalidad") or {}).items():
-        entry = v if isinstance(v, dict) else {"nota": v}  # formato simple (solo la nota) o completo
-        nota, vs = entry.get("nota"), entry.get("vs_anterior")
-        defectos = [str(d).strip() for d in (entry.get("defectos") or [])]
-        if nota in (None, "") and not vs and not defectos:
+    scores, detail = {}, {}
+    for k, v in (top(data) or {}).items():
+        entry = v if isinstance(v, dict) else {"score": v}  # short form (score only) or full form
+        score = entry.get("score", entry.get("nota"))
+        vs = entry.get("vs_previous", entry.get("vs_anterior"))
+        vs = LEGACY_VS.get(vs, vs) if vs else vs
+        defects = [str(d).strip() for d in (entry.get("defects", entry.get("defectos")) or [])]
+        defects = [LEGACY_DEFECTS.get(d, d) for d in defects]
+        if score in (None, "") and not vs and not defects:
             continue
-        if nota not in (None, ""):
-            nota = int(nota)
-            if not 1 <= nota <= 5:
-                raise SystemExit(f"Nota fuera de rango para {k}: {nota} (debe ser 1-5)")
-            notas[k] = nota
+        if score not in (None, ""):
+            score = int(score)
+            if not 1 <= score <= 5:
+                raise SystemExit(f"Score out of range for {k}: {score} (must be 1-5)")
+            scores[k] = score
         if vs and vs not in VS:
-            raise SystemExit(f"vs_anterior de {k} debe ser mejor, igual o peor (no '{vs}')")
-        malos = [d for d in defectos if d not in DEFECTOS]
-        if malos:
-            raise SystemExit(f"Etiquetas desconocidas en {k}: {malos}. Válidas: {sorted(DEFECTOS)}")
-        detalle[k] = {"nota": notas.get(k), "vs_anterior": vs, "defectos": defectos}
+            raise SystemExit(f"vs_previous for {k} must be better, same or worse (not '{vs}')")
+        bad = [d for d in defects if d not in DEFECTS]
+        if bad:
+            raise SystemExit(f"Unknown tags for {k}: {bad}. Valid: {sorted(DEFECTS)}")
+        detail[k] = {"score": scores.get(k), "vs_previous": vs, "defects": defects}
+    comments = data.get("comments", data.get("comentarios")) or ""
     review = {"run_id": run_id, "pr": args.pr, "reviewer": args.reviewer, "date": when[:10], "url": url,
-              "naturalidad": notas, "detalle": detalle, "comentarios": (data.get("comentarios") or "").strip()}
+              "naturalness": scores, "detail": detail, "comments": comments.strip()}
     out = REPO / "reports" / "runs" / run_id
     out.mkdir(parents=True, exist_ok=True)
     (out / "review.json").write_text(json.dumps(review, indent=1, ensure_ascii=False) + "\n")
     agg = json.loads(AGG.read_text()) if AGG.exists() else {}
-    for k, d in detalle.items():
+    for k, d in detail.items():
         prev = agg.get(k, {})
-        agg[k] = {"nota": d["nota"] if d["nota"] is not None else prev.get("nota"), "vs_anterior": d["vs_anterior"],
-                  "defectos": d["defectos"], "run_id": run_id, "date": review["date"], "pr": args.pr}
-        if agg[k]["nota"] is None:
+        agg[k] = {"score": d["score"] if d["score"] is not None else prev.get("score"), "vs_previous": d["vs_previous"],
+                  "defects": d["defects"], "run_id": run_id, "date": review["date"], "pr": args.pr}
+        if agg[k]["score"] is None:
             agg.pop(k)
     AGG.write_text(json.dumps(dict(sorted(agg.items())), indent=1, ensure_ascii=False) + "\n")
-    print(f"{len(detalle)} habilidades revisadas por {args.reviewer} en {run_id}: {detalle}")
+    print(f"{len(detail)} skills reviewed by {args.reviewer} in {run_id}: {detail}")
 
 
 if __name__ == "__main__":

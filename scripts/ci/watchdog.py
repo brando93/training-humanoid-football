@@ -1,17 +1,17 @@
-"""Vigilante diario del ciclo autónomo (lo corre .github/workflows/watchdog.yml; también sirve en la Mac).
+"""Daily watchdog for the autonomous loop (run by .github/workflows/watchdog.yml; also works on the Mac).
 
-Revisa lo que pasó en las últimas 24 h y escribe un comentario en el issue "Estado diario del entrenamiento".
-Si algo está roto, el comentario empieza con 🚨 y menciona a Brandon para que le llegue la notificación.
-Chequeos:
-  1. Workflows programados que fallaron.
-  2. ¿Hubo corrida hoy? Si no, por qué (PR esperando review, sin capacidad, freno de costos).
-  3. Corrida lanzada sin resultado (se cayó la instancia).
-  4. Corridas rechazadas seguidas con el mismo modelo: si ya se probaron todas las recetas, hace falta otra idea.
-  5. Gasto del mes contra el tope de $50.
-  6. PR de corrida esperando review hace más de 3 días.
-  7. Puerta de etapa: si todas las habilidades medibles de una etapa tienen "lo hace", avisa que se puede pasar
-     a la siguiente (pasar de etapa lo aprueba Brandon: regla 1 de CLAUDE.md).
-Uso: python scripts/ci/watchdog.py [--dry-run]   (necesita gh y aws con credenciales)
+Reviews the last 24 h and writes a comment on the issue "Daily training status".
+If something is broken, the comment starts with 🚨 and mentions Brandon so he gets notified.
+Checks:
+  1. Scheduled workflows that failed.
+  2. Was there a run today? If not, why (PR awaiting review, no capacity, cost guard).
+  3. A launched run with no result (the instance died).
+  4. Consecutive rejected runs from the same model: once every recipe was tried, a new idea is needed.
+  5. Monthly spend against the $50 cap.
+  6. A run PR awaiting review for more than 3 days.
+  7. Stage gate: when every measurable skill of a stage is checked, says the next stage can start
+     (moving to the next stage needs Brandon's approval: rule 1 in CLAUDE.md).
+Usage: python scripts/ci/watchdog.py [--dry-run]   (needs gh and aws with credentials)
 """
 from __future__ import annotations
 
@@ -25,7 +25,8 @@ import yaml
 
 BUCKET = "s3://humanoid-artifacts-611606529792"
 REPO = Path(__file__).resolve().parents[2]
-ISSUE_TITLE = "Estado diario del entrenamiento"
+ISSUE_TITLE = "Daily training status"
+OLD_ISSUE_TITLE = "Estado diario del entrenamiento"  # renamed in place if it still exists
 BUDGET = 50.0
 AWS = ["aws"] + ([] if "--ci" in sys.argv else ["--profile", "humanoid"])
 
@@ -55,15 +56,15 @@ def main() -> None:
     alerts: list[str] = []
     info: list[str] = []
 
-    # 1. Workflows programados que fallaron en las últimas 24 h.
+    # 1. Scheduled workflows that failed in the last 24 h.
     runs = json.loads(sh(["gh", "run", "list", "--limit", "60", "--json",
                           "name,event,conclusion,createdAt,url,status"]) or "[]")
     recent = [r for r in runs if r["createdAt"] >= (now - dt.timedelta(hours=24)).isoformat()[:19]]
     for r in recent:
         if r["event"] in ("schedule", "workflow_dispatch") and r["conclusion"] in ("failure", "timed_out", "cancelled"):
-            alerts.append(f"Falló `{r['name']}` ({r['createdAt'][:16]} UTC): {r['url']}")
+            alerts.append(f"`{r['name']}` failed ({r['createdAt'][:16]} UTC): {r['url']}")
 
-    # 2-4. Corridas de GPU.
+    # 2-4. GPU runs.
     ids = [i for i in run_ids() if not i.endswith("-base")]
     def started(i: str) -> dt.datetime:
         return dt.datetime.strptime(i, "%Y-%m-%d-%H%M").replace(tzinfo=dt.timezone.utc)
@@ -73,34 +74,34 @@ def main() -> None:
     if run_prs:
         p = run_prs[0]
         days = (now - dt.datetime.fromisoformat(p["createdAt"].replace("Z", "+00:00"))).days
-        info.append(f"Corrida esperando tu review: {p['url']} (hace {days} días). Mientras esté abierta no se entrena.")
+        info.append(f"Run awaiting your review: {p['url']} ({days} days old). No training while it is open.")
         if days >= 3:
-            alerts.append(f"El PR de corrida {p['url']} espera review hace {days} días: el entrenamiento está parado.")
+            alerts.append(f"Run PR {p['url']} has awaited review for {days} days: training is paused.")
     elif not todays:
         blocked = sh(AWS + ["ssm", "get-parameter", "--name", "/humanoid/guard/blocked", "--query", "Parameter.Value",
                             "--output", "text", "--region", "us-east-1"])
-        why = f"freno de costos activo ({blocked})" if blocked else "probablemente sin capacidad spot (ver daily-train)"
-        alerts.append(f"No hubo corrida de entrenamiento en las últimas ~24 h: {why}.")
+        why = f"cost guard active ({blocked})" if blocked else "probably no spot capacity (see daily-train)"
+        alerts.append(f"No training run in the last ~24 h: {why}.")
     for rid in todays[-2:]:
         m = markers(rid)
         recipe = s3_text(f"reports/runs/{rid}/RECIPE").split("|")[0] or "—"
         st = json.loads(s3_text(f"reports/runs/{rid}/safe_train.json") or "{}")
-        score = f"{st.get('start_score', 0):.4f} → mejor {st.get('best_score', 0):.4f}" if st.get("start_score") else "—"
+        score = f"{st.get('start_score', 0):.4f} → best {st.get('best_score', 0):.4f}" if st.get("start_score") else "—"
         if "DONE" in m:
-            outcome = "medida, PR abierto o por abrir"
+            outcome = "measured, PR open or about to open"
         elif "TRAINED" in m:
-            outcome = "mejoró; esperando la medición en MuJoCo"
+            outcome = "improved; waiting for the MuJoCo measurement"
         elif "NO_IMPROVEMENT" in m:
-            outcome = "sin mejora (rechazada sola, sin costo extra)"
+            outcome = "no improvement (rejected automatically, no extra cost)"
         else:
             if now - started(rid) > dt.timedelta(hours=2):
-                alerts.append(f"La corrida {rid} no dejó resultado (¿la instancia se cayó o la reclamó AWS?). Log: `logs/runs/{rid}.log`.")
-            outcome = "sin resultado todavía"
-        info.append(f"Corrida {rid}: receta `{recipe}`, puntaje interno {score}: {outcome}.")
+                alerts.append(f"Run {rid} left no result (did the instance crash or get reclaimed by AWS?). Log: `logs/runs/{rid}.log`.")
+            outcome = "no result yet"
+        info.append(f"Run {rid}: recipe `{recipe}`, internal score {score}: {outcome}.")
 
-    # 4. Rechazos seguidos con el mismo modelo y set (las marcas RECIPE las escribe train-3b.sh).
+    # 4. Consecutive rejections with the same model and set (train-3b.sh writes the RECIPE markers).
     approved = json.loads(s3_text("checkpoints/3b/approved.json") or "{}").get("run_id", "nvidia")
-    n_recipes = len(yaml.safe_load((REPO / "configs/recipes.yaml").read_text())["recetas"]) \
+    n_recipes = len(yaml.safe_load((REPO / "configs/recipes.yaml").read_text())["recipes"]) \
         if (REPO / "configs/recipes.yaml").exists() else 1
     streak = 0
     for rid in reversed(ids[-12:]):
@@ -112,19 +113,19 @@ def main() -> None:
         else:
             break
     if streak >= n_recipes:
-        alerts.append(f"{streak} corridas seguidas sin mejora con el modelo {approved}: ya se probaron todas las recetas. "
-                      "Hace falta una idea nueva (Claude: proponer el siguiente cambio en un PR).")
+        alerts.append(f"{streak} consecutive runs without improvement from model {approved}: every recipe has been tried. "
+                      "A new idea is needed (Claude: propose the next change in a PR).")
     elif streak:
-        info.append(f"Rechazos seguidos con el modelo {approved}: {streak} de {n_recipes} recetas probadas.")
+        info.append(f"Consecutive rejections from model {approved}: {streak} of {n_recipes} recipes tried.")
 
-    # 5. Gasto del mes.
+    # 5. Monthly spend.
     led = json.loads(s3_text("guard/ledger.json") or "{}").get("summary", {})
     bill = float(led.get("bill_month_usd") or 0)
-    info.append(f"Gasto del mes: ${bill:.2f} de ${BUDGET:.0f} (GPU hoy ${float(led.get('gpu_today_usd') or 0):.2f}).")
+    info.append(f"Spend this month: ${bill:.2f} of ${BUDGET:.0f} (GPU today ${float(led.get('gpu_today_usd') or 0):.2f}).")
     if bill >= 0.8 * BUDGET:
-        alerts.append(f"El gasto del mes va en ${bill:.2f}, más del 80 % del tope de ${BUDGET:.0f}.")
+        alerts.append(f"Spend this month is ${bill:.2f}, over 80% of the ${BUDGET:.0f} cap.")
 
-    # 7. Puerta de etapa (desde el checklist calculado, no a mano).
+    # 7. Stage gate (from the computed checklist, never by hand).
     hist = json.loads((REPO / "docs/checklist_history.json").read_text())
     stages = yaml.safe_load((REPO / "configs/skills_checklist.yaml").read_text())
     total = 0
@@ -133,14 +134,14 @@ def main() -> None:
         measurable = [s for s in skills if s.get("eval")]
         done = [s for s in measurable if hist.get(s["id"], {}).get("check_first")]
         total += len(done)
-        info.append(f"{stage}: {len(done)} de {len(measurable)} habilidades medibles con check ({len(skills)} en total).")
+        info.append(f"{stage}: {len(done)} of {len(measurable)} measurable skills checked ({len(skills)} in total).")
         if measurable and len(done) == len(measurable):
-            info.append(f"✅ {stage}: todas las habilidades medibles tienen check. Para pasar a la siguiente etapa hace "
-                        "falta tu aprobación (regla 1): comenta \"apruebo la siguiente etapa\" aquí.")
+            info.append(f"✅ {stage}: every measurable skill is checked. Moving to the next stage needs "
+                        "your approval (rule 1): comment \"approve next stage\" here.")
         if len(done) < len(measurable):
-            break  # no se mira la etapa siguiente sin dominar esta
+            break  # the next stage is not looked at until this one is mastered
 
-    head = f"🚨 @brando93 hay {len(alerts)} problema(s)" if alerts else "✅ Todo funcionando"
+    head = f"🚨 @brando93 {len(alerts)} problem(s)" if alerts else "✅ All working"
     body = "\n".join([f"### {head} ({today})", "", *[f"- 🚨 {a}" for a in alerts], *[f"- {i}" for i in info]])
     print(body)
     if "--dry-run" in sys.argv:
@@ -148,13 +149,18 @@ def main() -> None:
     num = sh(["gh", "issue", "list", "--state", "open", "--search", f"in:title \"{ISSUE_TITLE}\"",
               "--json", "number", "--jq", ".[0].number"])
     if not num:
+        num = sh(["gh", "issue", "list", "--state", "open", "--search", f"in:title \"{OLD_ISSUE_TITLE}\"",
+                  "--json", "number", "--jq", ".[0].number"])
+        if num:
+            sh(["gh", "issue", "edit", num, "--title", ISSUE_TITLE])
+    if not num:
         url = sh(["gh", "issue", "create", "--title", ISSUE_TITLE, "--body",
-                  "Un comentario por día del vigilante (`.github/workflows/watchdog.yml`). "
-                  "Si algo se rompe, el comentario empieza con 🚨 y te menciona."])
+                  "One comment per day from the watchdog (`.github/workflows/watchdog.yml`). "
+                  "If something breaks, the comment starts with 🚨 and mentions you."])
         num = url.rstrip("/").split("/")[-1]
     subprocess.run(["gh", "issue", "comment", num, "--body", body], check=True)
-    if alerts:
-        sys.exit(1)  # el workflow queda en rojo: también llega el correo de GitHub por fallo
+    # No red workflow on alerts: the 🚨 comment that mentions you is the notification. A red watchdog only
+    # duplicated the failure email of the workflow it reports on.
 
 
 if __name__ == "__main__":

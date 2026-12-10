@@ -1,13 +1,13 @@
-# La GPU solo entrena (scripts/remote/train-3b.sh deja reports/runs/<id>/TRAINED y se apaga). Este workflow hace la
-# parte de CPU gratis: mide ×5 por clip en MuJoCo, graba los clips lado a lado, sube el reporte (DONE) y dispara
-# run-pr.yml para abrir el PR. Respaldo manual en la Mac: scripts/measure-run.sh.
-# En ramas claude/* corre solo la prueba de humo del entorno (sin AWS: el rol OIDC solo confía en main).
+# The GPU only trains (scripts/remote/train-3b.sh leaves reports/runs/<id>/TRAINED and shuts down). This workflow does
+# the free CPU part: measures ×5 per clip in MuJoCo, records side-by-side clips, uploads the report (DONE) and triggers
+# run-pr.yml to open the PR. Manual fallback on the Mac: scripts/measure-run.sh.
+# On claude/* branches it only runs the environment smoke test (no AWS: the OIDC role only trusts main).
 name: measure-run
 
 on:
   schedule:
-    # Después de daily-train (16:07 UTC; la GPU termina en ~1 h).
-    # Repo público: minutos ilimitados en runners de 4 núcleos (~1 h para 88 clips ×5).
+    # After daily-train (16:07 UTC; the GPU finishes in ~1 h).
+    # Public repo: unlimited minutes on 4-core runners (~1 h for 88 clips ×5).
     - cron: "17 17,18,20 * * *"
   workflow_dispatch:
   push:
@@ -17,7 +17,7 @@ on:
 permissions:
   id-token: write
   contents: read
-  actions: write # para disparar run-pr.yml al terminar
+  actions: write # to trigger run-pr.yml when done
 
 concurrency:
   group: measure-run
@@ -31,14 +31,14 @@ env:
 jobs:
   measure:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 240 # 88 clips ×5 + comparison clips take ~2 h 15 min
     env:
       GH_TOKEN: ${{ github.token }}
       SMOKE: ${{ github.ref != 'refs/heads/main' && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # para la fecha del último cambio de configs/skills_cmu.yaml (medición de base)
+          fetch-depth: 0 # for the date of the last change to configs/skills_cmu.yaml (baseline measurement)
 
       - uses: aws-actions/configure-aws-credentials@v4
         if: env.SMOKE != '1'
@@ -46,32 +46,32 @@ jobs:
           role-to-assume: arn:aws:iam::611606529792:role/humanoid-gha-runs
           aws-region: us-east-1
 
-      - name: ¿Hay una corrida entrenada sin medir?
+      - name: Is there a trained run not yet measured?
         id: pending
         run: |
           if [ "$SMOKE" = "1" ]; then echo "go=1" >> "$GITHUB_OUTPUT"; exit 0; fi
           for id in $(aws s3 ls "s3://$BUCKET/reports/runs/" | awk '/PRE/ {print $2}' | tr -d / | sort -r); do
             aws s3 ls "s3://$BUCKET/reports/runs/$id/TRAINED" >/dev/null 2>&1 || continue
             aws s3 ls "s3://$BUCKET/reports/runs/$id/DONE" >/dev/null 2>&1 && continue
-            echo "Por medir: $id"; echo "go=1" >> "$GITHUB_OUTPUT"; exit 0
+            echo "To measure: $id"; echo "go=1" >> "$GITHUB_OUTPUT"; exit 0
           done
-          # Medición de base del modelo aprobado: si cambió la lista de clips medidos o el modelo aprobado desde la
-          # última, se mide sin entrenar para que el checklist muestre lo que ya sabe hacer (máximo una por día).
+          # Baseline measurement of the approved model: if the measured clip list or the approved model changed since
+          # the last one, it is measured without training so the checklist shows what it can already do (max one per day).
           need_since=$(printf '%s\n%s\n' "$(git log -1 --format=%cs -- configs/skills_cmu.yaml)" \
             "$(aws s3 cp "s3://$BUCKET/checkpoints/3b/approved.json" - 2>/dev/null | jq -r '.date[0:10]')" | sort | tail -1)
           last_base=$(aws s3 ls "s3://$BUCKET/reports/runs/" | awk '/PRE/ {print $2}' | tr -d / | grep -- '-base$' | sort | tail -1)
           today="$(date -u +%F)-base"
           if [ -n "$need_since" ] && [ "${last_base:0:10}" \< "$need_since" ] && [ "$last_base" != "$today" ]; then
-            echo "Medición de base pendiente (última: ${last_base:-ninguna}; cambios desde $need_since): $today"
+            echo "Baseline measurement due (last: ${last_base:-none}; changes since $need_since): $today"
             echo "go=1" >> "$GITHUB_OUTPUT"; echo "run_id=$today" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          echo "Nada que medir."
+          echo "Nothing to measure."
 
-      - name: Entorno MuJoCo (CPU)
+      - name: MuJoCo environment (CPU)
         if: steps.pending.outputs.go == '1'
         run: scripts/ci/setup-mujoco-env.sh
 
-      - name: Prueba de humo (rama)
+      - name: Smoke test (branch)
         if: steps.pending.outputs.go == '1' && env.SMOKE == '1'
         run: |
           export PY_BIN="$PWD/.venv-ci/bin/python" PM_ROOT="$PWD/third_party/ProtoMotions"
@@ -83,17 +83,28 @@ jobs:
             | tee /tmp/smoke.log | grep -E "eval/success_rate|Overall Score" || { tail -30 /tmp/smoke.log; exit 1; }
           cd "$GITHUB_WORKSPACE"
           time CHECKPOINT=data/pretrained_models/motion_tracker/anatomic_soma_bones_fsq/inference_last.ckpt \
-            "$PY_BIN" retarget/record_clip.py tests/fixtures/cmu_127_09.motion /tmp/smoke.mp4 "humo" 8
-          d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 /tmp/smoke.mp4); echo "video: $d s (clip 1,7 s)"
+            "$PY_BIN" retarget/record_clip.py tests/fixtures/cmu_127_09.motion /tmp/smoke.mp4 "smoke" 8
+          d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 /tmp/smoke.mp4); echo "video: $d s (clip 1.7 s)"
           awk -v d="$d" 'BEGIN { exit !(d > 1.0 && d < 2.5) }'
 
-      - name: Medir, grabar y subir
+      - name: Measure, record and upload
         id: measure
         if: steps.pending.outputs.go == '1' && env.SMOKE != '1'
         run: |
           export PY_BIN="$PWD/.venv-ci/bin/python" PM_ROOT="$PWD/third_party/ProtoMotions" WORKERS=$(nproc)
-          scripts/measure-run.sh ${{ steps.pending.outputs.run_id }}
+          SKIP_UPLOAD=1 scripts/measure-run.sh ${{ steps.pending.outputs.run_id }}
 
-      - name: Abrir el PR
+      # The OIDC session lasts 1 h and measuring takes ~2 h: fresh credentials before uploading.
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.measure.outputs.run_id != ''
+        with:
+          role-to-assume: arn:aws:iam::611606529792:role/humanoid-gha-runs
+          aws-region: us-east-1
+
+      - name: Upload report and clips
+        if: steps.measure.outputs.run_id != ''
+        run: UPLOAD_ONLY=1 scripts/measure-run.sh ${{ steps.measure.outputs.run_id }}
+
+      - name: Open the PR
         if: steps.measure.outputs.run_id != ''
         run: gh workflow run run-pr.yml --ref main

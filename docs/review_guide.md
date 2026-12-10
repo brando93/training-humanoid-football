@@ -1,38 +1,41 @@
-# Guía de review de una corrida
+# Reviewing a training run
 
-Cada corrida de entrenamiento llega como un PR con un clip por habilidad: **izquierda = modelo aprobado,
-derecha = modelo nuevo**. Tu review no califica acciones sueltas: corrige las reglas con las que el modelo se
-entrena (datos y recompensa) y decide qué modelo pasa a ser el oficial.
+Every training run arrives as a PR with one clip per skill: **left = approved model,
+right = new model**. Your review does not grade individual actions: it corrects the rules the model is
+trained with (data and reward) and decides which model becomes the official one.
 
-## Qué poner por habilidad
+## What to write per skill
 ```yaml
-naturalidad:
-  arrancar: {nota: 3, vs_anterior: mejor, defectos: [final_inestable]}
+naturalness:
+  arrancar: {score: 3, vs_previous: better, defects: [unstable_end]}
 ```
-- **nota (1–5):** naturalidad absoluta. 5 indistinguible de una persona · 4 natural con detalles menores ·
-  3 se nota artificial · 2 robótico o raro · 1 antinatural. **≥ 4 cuenta como "natural"** en el checklist.
-- **vs_anterior:** `mejor`, `igual` o `peor` frente al modelo aprobado (izquierda). Es lo más fiable: comparar
-  es más fácil que calificar en absoluto.
-- **defectos:** etiquetas de lo que se ve mal (puedes poner varias). Deja vacío lo que no quieras calificar.
+- **score (1–5):** absolute naturalness. 5 indistinguishable from a person · 4 natural with minor details ·
+  3 visibly artificial · 2 robotic or odd · 1 unnatural. **≥ 4 counts as "natural"** in the checklist.
+- **vs_previous:** `better`, `same` or `worse` than the approved model (left). This is the most reliable signal:
+  comparing is easier than grading in absolute terms.
+- **defects:** tags for what looks wrong (several allowed). Leave empty whatever you don't want to grade.
+- **comments:** optional free text at the top level.
 
-## Etiquetas y qué ajuste disparan
-| Etiqueta | Qué se ve | Qué se ajusta |
+The parser still accepts the older Spanish keys (`naturalidad`, `nota`, `vs_anterior`, `defectos`).
+
+## Tags and the adjustment they trigger
+| Tag | What you see | What gets adjusted |
 |---|---|---|
-| `patina` | Los pies se deslizan apoyados | Penalizar deslizamiento en contacto; revisar contactos del clip |
-| `rigido` | Robótico, poco fluido, brazos o tronco tiesos | Más peso a seguir rotaciones; menos castigo a la amplitud |
-| `brusco` | Tirones, movimientos espasmódicos | Más peso a la suavidad de acciones; revisar ruido del clip |
-| `se_cae` | Pierde el equilibrio o se cae | Clip (¿es físicamente posible?), terminación, entrenamiento de equilibrio |
-| `final_inestable` | Al terminar el clip queda a punto de caer | Recortar o extender el final del clip para que acabe en una postura estable |
-| `postura_rara` | Ángulos o posturas que una persona no haría | Retargeting (cinemática inversa) y límites articulares |
-| `brazos_raros` | Brazos fuera de lugar | Pesos de brazos en el retargeting y la recompensa |
-| `falla` | No completa el movimiento | Datos: cambiar o arreglar el clip |
-| `otro` | Algo distinto | Explícalo en `comentarios` |
+| `sliding` | Feet slide while planted | Penalize contact sliding; check the clip's contacts |
+| `stiff` | Robotic, not fluid, stiff arms or torso | More weight on tracking rotations; less penalty on amplitude |
+| `jerky` | Jerks, spasmodic motion | More weight on action smoothness; check clip noise |
+| `falls` | Loses balance or falls | Clip (is it physically possible?), termination, balance training |
+| `unstable_end` | About to fall when the clip ends | Trim or extend the end of the clip so it ends in a stable pose |
+| `odd_posture` | Angles or poses a person wouldn't make | Retargeting (inverse kinematics) and joint limits |
+| `odd_arms` | Arms out of place | Arm weights in retargeting and reward |
+| `fails` | Does not complete the motion | Data: replace or fix the clip |
+| `other` | Something else | Explain it in `comments` |
 
-## Decisión
-- **Merge:** el modelo nuevo pasa a ser el aprobado y la siguiente corrida parte de él.
-- **Cerrar sin merge:** se descarta; la siguiente corrida vuelve a partir del aprobado.
+## Decision
+- **Merge:** the new model becomes the approved one and the next run starts from it.
+- **Close without merging:** it is discarded; the next run starts from the approved model again.
 
-Antes de llegar a ti, una corrida ya pasó tres filtros automáticos:
-1. **Sin mejora en la evaluación interna:** no se mide ni se graba, y no hay PR.
-2. **Empeora durante el entrenamiento:** se detiene sola y se queda con su mejor punto.
-3. **Pierde alguna habilidad que el aprobado ya hacía:** llega marcada **⛔ rechazada** y cerrada. No hace falta revisarla.
+Before reaching you, a run has already passed three automatic filters:
+1. **No improvement on the internal evaluation:** it is not measured or recorded, and no PR is opened.
+2. **Gets worse during training:** it stops by itself and keeps its best checkpoint.
+3. **Loses a skill the approved model could already do:** it arrives marked **⛔ rejected** and closed. No review needed.

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Corrida de la Fase 3b en la instancia GPU (la lanza user data; ver scripts/remote/userdata-train.sh).
-#  1. Parte del último modelo APROBADO (s3://.../checkpoints/3b/approved/, el que Brandon aceptó con merge);
-#     si no hay, arranca del tracker de NVIDIA (warm start).
-#  2. Entrena TRAIN_MIN minutos con los clips de entrenamiento (data/cmu_soma_train.pt: sin los clips rotos).
-#  3. Si mejoró, sube el candidato y marca TRAINED. Se apaga: la GPU solo entrena.
-#  4. La medición en MuJoCo y los clips son CPU: los hace GitHub Actions (measure-run.yml, $0), que deja DONE;
-#     luego run-pr.yml abre el PR para la review.
-# La instancia nunca toca GitHub. El apagado forzado (90 min) y el freno de costos siguen activos.
+# Phase 3b run on the GPU instance (started by user data; see scripts/remote/userdata-train.sh).
+#  1. Starts from the latest APPROVED model (s3://.../checkpoints/3b/approved/, the one Brandon accepted by merging);
+#     if there is none, starts from the NVIDIA tracker (warm start).
+#  2. Trains TRAIN_MIN minutes on the training clips (TRAIN_SET, packed by retarget/pack_training_set.py).
+#  3. If it improved, uploads the candidate and marks TRAINED. Shuts down: the GPU only trains.
+#  4. MuJoCo measurement and clips are CPU work: GitHub Actions does them (measure-run.yml, $0) and leaves DONE;
+#     then run-pr.yml opens the PR for review.
+# The instance never touches GitHub. The forced shutdown (90 min) and the cost guard stay active.
 set -uo pipefail
-TRAIN_MIN="${TRAIN_MIN:-35}"  # arranque ~13 + entrenar 35 + subir ~2 = ~50 min, lejos del apagado forzado (90)
+TRAIN_MIN="${TRAIN_MIN:-35}"  # startup ~13 + train 35 + upload ~2 = ~50 min, far from the forced shutdown (90)
 BUCKET=humanoid-artifacts-611606529792
 RUN_ID="${RUN_ID:-$(date -u +%Y-%m-%d-%H%M)}"
 ROOT=/opt/humanoid
@@ -16,10 +16,10 @@ REPO="$ROOT/repo"
 LOG="$ROOT/run-$RUN_ID.log"
 exec > >(tee -a "$LOG") 2>&1
 s3() { aws s3 "$@" --only-show-errors; }
-ts() { echo "== [$(date -u +%T)] $*"; }  # marca de fase: para saber en qué se va el arranque
-# Caché de arranque (E1): kernels de Warp/Triton/inductor, el USD convertido y la caché de Kit. Se compilan en la GPU,
-# así que no pueden ir en la AMI (se construye en CPU). La primera corrida con una AMI+GPU nueva la sube; las
-# siguientes la bajan. Clave = AMI + GPU: otra AMI u otra GPU arma la suya. Si falla, se recompila como antes.
+ts() { echo "== [$(date -u +%T)] $*"; }  # phase marker: shows where startup time goes
+# Startup cache (E1): Warp/Triton/inductor kernels, the converted USD and the Kit cache. They are compiled on the GPU,
+# so they cannot live in the AMI (built on CPU). The first run on a new AMI+GPU uploads it; later runs
+# download it. Key = AMI + GPU: another AMI or GPU builds its own. On failure, it recompiles as before.
 export TORCHINDUCTOR_CACHE_DIR=/root/.cache/torchinductor TRITON_CACHE_DIR=/root/.cache/triton
 SITES=("$ROOT"/venv/lib/python3*/site-packages); SITE=${SITES[0]}
 CACHE_DIRS=(/root/.cache/warp /root/.cache/protomotions /root/.cache/torchinductor /root/.cache/triton
@@ -27,42 +27,42 @@ CACHE_DIRS=(/root/.cache/warp /root/.cache/protomotions /root/.cache/torchinduct
 ami=$(TOKEN=$(curl -s -X PUT -H "X-aws-ec2-metadata-token-ttl-seconds: 60" http://169.254.169.254/latest/api/token) \
       && curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/ami-id)
 gpu=$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -1 | tr -c 'A-Za-z0-9\n' '-' | tr -s '-')
-CACHE_KEY="s3://$BUCKET/checkpoints/cache/startup/${ami:-sin-ami}-${gpu:-sin-gpu}.tar.gz"
+CACHE_KEY="s3://$BUCKET/checkpoints/cache/startup/${ami:-no-ami}-${gpu:-no-gpu}.tar.gz"
 CACHE_HIT=0
-save_cache() {  # solo si no había caché y el entrenamiento llegó a correr (hay kernels de Warp)
+save_cache() {  # only if there was no cache and training actually ran (Warp kernels exist)
   [[ "$CACHE_HIT" == "0" && -d /root/.cache/warp && "${NO_CACHE_SAVE:-}" != "1" ]] || return 0
   local keep=() d
-  for d in "${CACHE_DIRS[@]}"; do  # nada de más de 3 GB: la caché tiene que bajar en segundos
+  for d in "${CACHE_DIRS[@]}"; do  # nothing over 3 GB: the cache must download in seconds
     [[ -d "$d" ]] && (( $(du -sm "$d" | cut -f1) < 3000 )) && keep+=("$d")
   done
   du -sh "${keep[@]}" 2>/dev/null
   tar -czf /tmp/startup-cache.tar.gz -P "${keep[@]}" && s3 cp /tmp/startup-cache.tar.gz "$CACHE_KEY" \
-    && ts "caché de arranque subida ($(du -h /tmp/startup-cache.tar.gz | cut -f1)) a $CACHE_KEY"
+    && ts "startup cache uploaded ($(du -h /tmp/startup-cache.tar.gz | cut -f1)) to $CACHE_KEY"
 }
-finish() {  # pase lo que pase, el log llega a S3
+finish() {  # whatever happens, the log reaches S3
   save_cache
   s3 cp "$LOG" "s3://$BUCKET/logs/runs/$RUN_ID.log"
 }
 trap finish EXIT
-echo "== corrida $RUN_ID | entrenamiento $TRAIN_MIN min | $(date -u)"
-# shellcheck disable=SC1091  # existe solo en la AMI
+echo "== run $RUN_ID | training $TRAIN_MIN min | $(date -u)"
+# shellcheck disable=SC1091  # only exists on the AMI
 source "$ROOT/env.sh"
-[[ "${OMNI_KIT_ACCEPT_EULA:-}" == "YES" ]] || { echo "EULA de Isaac Sim no aceptada (SSM)"; exit 1; }
+[[ "${OMNI_KIT_ACCEPT_EULA:-}" == "YES" ]] || { echo "Isaac Sim EULA not accepted (SSM)"; exit 1; }
 
-ts "código y datos"
+ts "code and data"
 if aws s3 cp "$CACHE_KEY" /tmp/startup-cache.tar.gz --only-show-errors 2>/dev/null \
    && tar -xzf /tmp/startup-cache.tar.gz -P; then
-  CACHE_HIT=1; ts "caché de arranque restaurada ($CACHE_KEY)"
+  CACHE_HIT=1; ts "startup cache restored ($CACHE_KEY)"
 else
-  ts "sin caché de arranque para esta AMI+GPU: se compila y se sube al final"
+  ts "no startup cache for this AMI+GPU: compiling and uploading it at the end"
 fi
 mkdir -p "$REPO" && s3 cp "s3://$BUCKET/${CODE_KEY:-code/latest.tar.gz}" /tmp/code.tar.gz && tar -xzf /tmp/code.tar.gz -C "$REPO"
 TRAIN_SET="${TRAIN_SET:-cmu_soma_train_v3.pt}"  # retarget/pack_training_set.py (v3: 196 clips, 2026-12-02; v2: 208)
 s3 cp "s3://$BUCKET/data/$TRAIN_SET" "$ROOT/train_set.pt"
 s3 sync "s3://$BUCKET/data/cmu_motions/" "$REPO/data/cmu_motions/"
 
-# Receta rotativa (configs/recipes.yaml): con el mismo modelo de partida y el mismo set, cada corrida rechazada
-# pasa a la receta siguiente; cuenta las corridas con marca RECIPE de esa misma combinación.
+# Rotating recipe (configs/recipes.yaml): with the same starting model and the same set, each rejected run moves
+# on to the next recipe; it counts the runs with a RECIPE marker for that same combination.
 approved_id=$(aws s3 cp "s3://$BUCKET/checkpoints/3b/approved.json" - 2>/dev/null \
   | python -c "import json,sys;print(json.load(sys.stdin)['run_id'])" 2>/dev/null || echo nvidia)
 RKEY="$approved_id|$TRAIN_SET"
@@ -74,52 +74,52 @@ done
 keep_min="$TRAIN_MIN" keep_warm="${WARMUP_EPOCHS:-}"
 eval "$(python - "$REPO/configs/recipes.yaml" "$tried" "${RECIPE:-}" <<'PYEOF'
 import shlex, sys, yaml
-rs = yaml.safe_load(open(sys.argv[1]))["recetas"]
-pick = next((r for r in rs if r["nombre"] == sys.argv[3]), None) or rs[int(sys.argv[2]) % len(rs)]
+rs = yaml.safe_load(open(sys.argv[1]))["recipes"]
+pick = next((r for r in rs if r["name"] == sys.argv[3]), None) or rs[int(sys.argv[2]) % len(rs)]
 for k, v in pick.items():
-    print(f"export {'RECIPE' if k == 'nombre' else k}={shlex.quote(str(v))}")
+    print(f"export {'RECIPE' if k == 'name' else k}={shlex.quote(str(v))}")
 PYEOF
 )"
-# En la prueba corta mandan los minutos y el calentamiento del lanzador; de la receta solo se prueban las tasas.
+# In the short test the launcher's minutes and warm-up win; only the recipe's learning rates are tested.
 if [[ "${RUN_MODE:-}" == "preflight" ]]; then TRAIN_MIN="$keep_min"; WARMUP_EPOCHS="${keep_warm:-$WARMUP_EPOCHS}"; fi
-ts "receta $RECIPE (intento $((tried + 1)) con el modelo $approved_id y $TRAIN_SET): actor ${FT_ACTOR_LR}/${FT_ACTOR_ADAM_LR}, calentamiento $WARMUP_EPOCHS, $TRAIN_MIN min"
+ts "recipe $RECIPE (attempt $((tried + 1)) with model $approved_id and $TRAIN_SET): actor ${FT_ACTOR_LR}/${FT_ACTOR_ADAM_LR}, warm-up $WARMUP_EPOCHS, $TRAIN_MIN min"
 [[ "${RUN_MODE:-}" == "preflight" ]] || echo "$RECIPE|$RKEY" | aws s3 cp - "s3://$BUCKET/reports/runs/$RUN_ID/RECIPE" --only-show-errors
 
 cd "$PROTOMOTIONS_ROOT" || exit 1
 SAVE=results/fase3b
 rm -rf "$SAVE"; mkdir -p "$SAVE"
 if aws s3 ls "s3://$BUCKET/checkpoints/3b/approved/last.ckpt" >/dev/null 2>&1; then
-  # Warm start (no resume): reanudar dentro de $SAVE hace que ProtoMotions use la config congelada de la primera
-  # corrida e ignore --motion-file, así que buscaba un set de clips viejo que ya no existe (corrida 2026-11-25-0037).
-  # Con --checkpoint carga solo los pesos y arma la config con el set de clips actual, igual que desde NVIDIA.
-  ts "warm start desde el último modelo aprobado"
+  # Warm start (not resume): resuming inside $SAVE makes ProtoMotions use the first run's frozen config and
+  # ignore --motion-file, so it looked for an old clip set that no longer exists (run 2026-11-25-0037).
+  # With --checkpoint it loads only the weights and builds the config with the current clip set, same as from NVIDIA.
+  ts "warm start from the latest approved model"
   mkdir -p "$ROOT/approved"
   s3 cp "s3://$BUCKET/checkpoints/3b/approved/last.ckpt" "$ROOT/approved/last.ckpt"
-  PREV="aprobado"
+  PREV="approved"
   WARM=(--checkpoint "$ROOT/approved/last.ckpt")
 else
-  echo "== warm start desde el tracker de NVIDIA"
+  echo "== warm start from the NVIDIA tracker"
   PREV="nvidia"
   WARM=(--checkpoint data/pretrained_models/motion_tracker/anatomic_soma_bones_fsq/inference_last.ckpt)
 fi
 
-ts "entrena $TRAIN_MIN min (contados desde la primera época) con training/train_safe.py"
-# Seguro: normalización congelada, crítico calentado con el actor congelado, tasa baja (training/fase3b_finetune.py),
-# evaluación cada FT_EVAL_EVERY épocas, freno si empeora y límite de tiempo. timeout es solo el respaldo duro.
-# Semilla distinta en cada corrida: con la misma (0), el mismo modelo de partida y los mismos datos, dos corridas
-# rechazadas salían idénticas hasta el cuarto decimal (2026-11-27 y 2026-11-28): se pagaba dos veces lo mismo.
+ts "training $TRAIN_MIN min (counted from the first epoch) with training/train_safe.py"
+# Safe: frozen normalization, critic warmed up with the actor frozen, low learning rate (training/fase3b_finetune.py),
+# evaluation every FT_EVAL_EVERY epochs, stop if it gets worse, and a time limit. timeout is only the hard backstop.
+# A different seed every run: with the same one (0), the same starting model and the same data, two rejected runs
+# came out identical to the fourth decimal (2026-11-27 and 2026-11-28): we paid twice for the same thing.
 SEED="${SEED:-$(( $(date -u +%s) % 100000 ))}"
-ts "semilla $SEED"
+ts "seed $SEED"
 t0=$(date +%s)
 TRAIN_MIN="$TRAIN_MIN" timeout --signal=INT --kill-after=60 "$((TRAIN_MIN + 25))m" python "$REPO/training/train_safe.py" \
   --robot-name anatomic_soma --simulator isaaclab --experiment-path "$REPO/training/fase3b_finetune.py" \
   --motion-file "$ROOT/train_set.pt" --num-envs 2048 --batch-size 2048 \
   --experiment-name fase3b --headless --seed "$SEED" "${WARM[@]}"
-echo "== entrenamiento terminó (código $?) en $(( ($(date +%s) - t0) / 60 )) min"
+echo "== training finished (exit $?) in $(( ($(date +%s) - t0) / 60 )) min"
 cat "$SAVE/safe_train.json" 2>/dev/null
-[[ -f "$SAVE/score_based.ckpt" ]] || { echo "No hay score_based.ckpt: no se sube nada"; exit 1; }
+[[ -f "$SAVE/score_based.ckpt" ]] || { echo "No score_based.ckpt: nothing is uploaded"; exit 1; }
 if [[ "${RUN_MODE:-}" == "preflight" ]]; then
-  # Prueba corta en GPU: solo la curva de entrenamiento y el KL; sin medir, sin videos, sin candidato.
+  # Short GPU test: only the training curve and KL; no measuring, no videos, no candidate.
   python - "$SAVE" > "$ROOT/preflight.txt" <<'PYEOF'
 import glob, json, sys
 from tensorboard.backend.event_processing.event_accumulator import EventAccumulator
@@ -132,24 +132,24 @@ for t in ["actor/approx_kl", "actor/clip_frac", "losses/critic_loss", "critic/ex
 PYEOF
   cat "$ROOT/preflight.txt"
   s3 cp "$ROOT/preflight.txt" "s3://$BUCKET/reports/preflight/$RUN_ID.txt"
-  echo "== prueba corta terminada"; exit 0
+  echo "== short test finished"; exit 0
 fi
-# El candidato es el MEJOR modelo de la corrida, no el último.
+# The candidate is the run's BEST model, not the last one.
 cp "$SAVE/score_based.ckpt" "$SAVE/last.ckpt"
 cp "$SAVE/inference_score_based.ckpt" "$SAVE/inference_last.ckpt" 2>/dev/null || true
-# MIN_GAIN 0,002 = 2 mm menos de error medio o medio clip más: por debajo es ruido. La puerta de verdad es measure-run.
+# MIN_GAIN 0.002 = 2 mm less mean error or half a clip more: below that it is noise. The real gate is measure-run.
 improved=$(python -c "import json;s=json.load(open('$SAVE/safe_train.json'));print(int(s['best_score'] is not None and s['start_score'] is not None and s['best_score'] > s['start_score'] + ${MIN_GAIN:-0.002}))")
 s3 cp "$SAVE/safe_train.json" "s3://$BUCKET/reports/runs/$RUN_ID/safe_train.json"
 if [[ "$improved" != "1" ]]; then
-  echo "== SIN MEJORA en la evaluación interna: no se mide, no se graba, no hay PR. Se apaga para ahorrar."
+  echo "== NO IMPROVEMENT on the internal evaluation: no measuring, no recording, no PR. Shutting down to save money."
   date -u +%FT%TZ | aws s3 cp - "s3://$BUCKET/reports/runs/$RUN_ID/NO_IMPROVEMENT" --only-show-errors
   exit 0
 fi
 s3 sync "$SAVE/" "s3://$BUCKET/checkpoints/3b/candidates/$RUN_ID/" --exclude "*epoch_*" --exclude "score_based.ckpt" --exclude "inference_score_based.ckpt"
 
-# Para la medición: con qué modelo comparar (el aprobado del que partió) y cuánto entrenó.
+# For the measurement: which model to compare with (the approved starting point) and how long it trained.
 steps=$(python -c "import torch;print(torch.load('$SAVE/last.ckpt',map_location='cpu',weights_only=False)['step_count'])" 2>/dev/null || echo "?")
 printf '{"run_id": "%s", "prev": "%s", "train_min": %s, "steps": "%s", "train_set": "%s", "recipe": "%s", "date": "%s"}\n' \
   "$RUN_ID" "$PREV" "$TRAIN_MIN" "$steps" "$TRAIN_SET" "$RECIPE" "$(date -u +%FT%TZ)" > "$ROOT/trained.json"
 s3 cp "$ROOT/trained.json" "s3://$BUCKET/reports/runs/$RUN_ID/TRAINED"
-echo "== listo en $(( ($(date +%s) - t0) / 60 )) min desde el inicio del entrenamiento. Se apaga; GitHub Actions mide y graba."
+echo "== done in $(( ($(date +%s) - t0) / 60 )) min since training started. Shutting down; GitHub Actions measures and records."

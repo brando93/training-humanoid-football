@@ -1,9 +1,9 @@
-# Freno de costos (infra/guard/cost_guard.py): Lambda cada 10 min que termina las GPU y bloquea
-# lanzamientos si una corrida pasa de 100 min, la GPU del día pasa de $3 o la factura del mes llega a $45.
+# Cost guard (infra/guard/cost_guard.py): a Lambda every 10 min that terminates GPUs and blocks
+# launches if a run exceeds 100 min, the day's GPU exceeds $3 or the month's bill reaches $45.
 #
-# Costo: ~$0. 4.320 invocaciones/mes de ~2 s con 128 MB = ~1.100 GB-s (nivel gratuito: 400.000 GB-s y
-# 1M de invocaciones, permanente). EventBridge Scheduler: 14M invocaciones gratis/mes. Logs: KB/día,
-# retención 7 días. Lecturas de Budgets (describe_budget): gratis. Llamadas S3/SSM: centavos al año.
+# Cost: ~$0. 4,320 invocations/month of ~2 s at 128 MB = ~1,100 GB-s (free tier: 400,000 GB-s and
+# 1M invocations, permanent). EventBridge Scheduler: 14M free invocations/month. Logs: KB/day,
+# 7-day retention. Budgets reads (describe_budget): free. S3/SSM calls: cents per year.
 
 variable "guard_max_run_min" {
   type    = number
@@ -54,7 +54,7 @@ data "aws_iam_policy_document" "cost_guard" {
     resources = ["*"]
   }
 
-  # Solo puede terminar instancias GPU (g*, p*) o las del proyecto.
+  # Can only terminate GPU instances (g*, p*) or the project's own.
   statement {
     sid       = "TerminateGpu"
     actions   = ["ec2:TerminateInstances"]
@@ -84,7 +84,7 @@ data "aws_iam_policy_document" "cost_guard" {
   }
 
   statement {
-    sid       = "LedgerList" # sin ListBucket, un objeto inexistente da 403 en vez de NoSuchKey
+    sid       = "LedgerList" # without ListBucket, a missing object returns 403 instead of NoSuchKey
     actions   = ["s3:ListBucket"]
     resources = [local.artifacts_arn]
     condition {

@@ -1,5 +1,5 @@
-"""Evalúa clips retargeteados uno por uno (para saber exactamente cuál falla).
-Uso: phase0_basics/.venv/bin/python retarget/eval_clips.py 143_02 78_06 ...  (N en paralelo con WORKERS=)"""
+"""Evaluates retargeted clips one by one (to know exactly which one fails).
+Usage: phase0_basics/.venv/bin/python retarget/eval_clips.py 143_02 78_06 ...  (N in parallel with WORKERS=)"""
 import os, re, shutil, sys, json
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path

@@ -1,68 +1,69 @@
-# Checklist de habilidades (fuente de docs/checklist_habilidades.md). Orden de prioridad de Brandon:
-#   Etapa 1: moverse como un humano, de forma natural, con acciones básicas.
-#   Etapa 2: movimiento atlético orientado al fútbol (sin balón).
-#   Etapa 3: el balón.
-# No se pasa a una etapa sin dominar la anterior.
+# Skills checklist (source of docs/skills_checklist.md). Brandon's priority order:
+#   Stage 1: move like a human, naturally, with basic actions.
+#   Stage 2: athletic movement for football (no ball).
+#   Stage 3: the ball.
+# A stage is not started until the previous one is mastered.
 #
-# Los checks NO se ponen a mano: los marca retarget/update_checklist.py desde mediciones en MuJoCo.
-# Una habilidad tiene check solo si cumple las DOS columnas:
-#   "Lo hace":  imita sus clips con 100% de éxito en todas las corridas (>= 5 por clip) y error medio < 10 cm.
-#   "Natural":  se mueve como un humano real, medido con física (ver docs/plan.md, "Naturalidad"):
-#               pies que no patinan, suavidad comparable al humano real, fuerzas articulares y de contacto
-#               en rangos humanos, y la nota visual de Brandon. Evaluador en construcción.
+# Checks are NOT set by hand: retarget/update_checklist.py marks them from MuJoCo measurements.
+# A skill is checked only when it meets BOTH columns:
+#   "Does it":  tracks its clips with 100% success on every try (>= 5 per clip) and mean error < 10 cm.
+#   "Natural":  moves like a real human, measured with physics (see docs/plan.md, "Naturalness"):
+#               no foot sliding, smoothness comparable to the real human, joint and contact forces
+#               in human ranges, and Brandon's visual score. Evaluator under construction.
 #
-# eval: nombre de la habilidad en configs/skills_cmu.yaml (null = todavía sin clips ni prueba).
-etapa_1_movimiento_humano:
-  postura_y_equilibrio:
-    - {id: de_pie, nombre: "Estar de pie quieto, relajado", eval: de_pie}
-    - {id: un_pie, nombre: "Equilibrio en un pie", eval: un_pie}
-    - {id: agacharse, nombre: "Agacharse y volver a erguirse", eval: agacharse}
-  caminar:
-    - {id: caminar, nombre: "Caminar hacia adelante", eval: caminar}
-    - {id: caminar_atras, nombre: "Caminar hacia atrás", eval: hacia_atras}
-    - {id: caminar_lateral, nombre: "Pasos laterales", eval: lateral_defensivo}
-    - {id: girar_en_sitio, nombre: "Girar en el sitio", eval: girar_en_sitio}
-    - {id: caminar_girando, nombre: "Caminar cambiando de dirección", eval: caminar_girando}
-  correr:
-    - {id: trotar, nombre: "Trotar", eval: trotar}
-    - {id: correr, nombre: "Correr", eval: correr_recto}
-    - {id: arrancar, nombre: "Arrancar desde quieto", eval: arrancar}
-    - {id: frenar, nombre: "Frenar hasta quedar quieto", eval: frenar_en_seco}
-  saltar:
-    - {id: saltar_dos_pies, nombre: "Saltar con los dos pies", eval: dos_pies}
-  suelo:
-    - {id: levantarse, nombre: "Levantarse del suelo", eval: levantarse}
-    - {id: caer_seguro, nombre: "Caer sin dañarse y recuperarse", eval: caer_seguro}
+# id:   stable skill id (keys the history, reviews and S3 media; do not rename).
+# eval: skill name in configs/skills_cmu.yaml (null = no clips or test yet).
+stage_1_human_movement:
+  posture_and_balance:
+    - {id: de_pie, name: "Stand still, relaxed", eval: de_pie}
+    - {id: un_pie, name: "Balance on one foot", eval: un_pie}
+    - {id: agacharse, name: "Crouch and stand back up", eval: agacharse}
+  walking:
+    - {id: caminar, name: "Walk forward", eval: caminar}
+    - {id: caminar_atras, name: "Walk backward", eval: hacia_atras}
+    - {id: caminar_lateral, name: "Side steps", eval: lateral_defensivo}
+    - {id: girar_en_sitio, name: "Turn in place", eval: girar_en_sitio}
+    - {id: caminar_girando, name: "Walk while changing direction", eval: caminar_girando}
+  running:
+    - {id: trotar, name: "Jog", eval: trotar}
+    - {id: correr, name: "Run", eval: correr_recto}
+    - {id: arrancar, name: "Start from standstill", eval: arrancar}
+    - {id: frenar, name: "Brake to a stop", eval: frenar_en_seco}
+  jumping:
+    - {id: saltar_dos_pies, name: "Two-footed jump", eval: dos_pies}
+  ground:
+    - {id: levantarse, name: "Get up from the ground", eval: levantarse}
+    - {id: caer_seguro, name: "Fall safely and recover", eval: caer_seguro}
 
-etapa_2_atletico_futbol:
-  velocidad:
-    - {id: sprint, nombre: "Esprintar", eval: null}
-    - {id: trote_a_carrera, nombre: "Pasar de trote a carrera", eval: trote_a_carrera}
-    - {id: correr_parar_correr, nombre: "Correr, parar y volver a correr", eval: correr_parar_correr}
-  agilidad:
-    - {id: corte_90_trote, nombre: "Corte de 90° trotando", eval: corte_90_trote}
-    - {id: corte_90_carrera, nombre: "Corte de 90° corriendo", eval: corte_90_carrera}
-    - {id: giro_corriendo, nombre: "Giro corriendo", eval: giro_corriendo}
-    - {id: lateral_corriendo, nombre: "Desplazamiento lateral rápido", eval: lateral_corriendo}
-  saltos:
-    - {id: salto_con_carrera, nombre: "Salto con carrera", eval: con_carrera}
-    - {id: saltos_un_pie, nombre: "Saltos en un pie", eval: saltos_un_pie}
-    - {id: cabecear_salto, nombre: "Saltar para cabecear", eval: cabecear}
-  gesto:
-    - {id: gesto_patada, nombre: "Gesto de patada de fútbol (sin balón)", eval: patear_balon_futbol}
+stage_2_athletic_football:
+  speed:
+    - {id: sprint, name: "Sprint", eval: null}
+    - {id: trote_a_carrera, name: "Jog into a run", eval: trote_a_carrera}
+    - {id: correr_parar_correr, name: "Run, stop and run again", eval: correr_parar_correr}
+  agility:
+    - {id: corte_90_trote, name: "90° cut while jogging", eval: corte_90_trote}
+    - {id: corte_90_carrera, name: "90° cut while running", eval: corte_90_carrera}
+    - {id: giro_corriendo, name: "Turn while running", eval: giro_corriendo}
+    - {id: lateral_corriendo, name: "Fast lateral shuffle", eval: lateral_corriendo}
+  jumps:
+    - {id: salto_con_carrera, name: "Running jump", eval: con_carrera}
+    - {id: saltos_un_pie, name: "One-footed hops", eval: saltos_un_pie}
+    - {id: cabecear_salto, name: "Jump to head the ball", eval: cabecear}
+  technique:
+    - {id: gesto_patada, name: "Football kick motion (no ball)", eval: patear_balon_futbol}
 
-etapa_3_balon:
-  fisica:
-    - {id: F, nombre: "Física del balón validada (rebote, rodamiento, aire, efecto)", eval: null}
-  basicas_B0_B5:
-    - {id: B0, nombre: "Moverse alrededor del balón sin pisarlo ni tropezar", eval: null}
-    - {id: B1, nombre: "Tocar con la zona del pie que se pide", eval: null}
-    - {id: B2, nombre: "Pisar y controlar 3 s sin caer", eval: null}
-    - {id: B3, nombre: "Primer control: el balón queda a < 1 m", eval: null}
-    - {id: B4, nombre: "Empujar con toques cortos (dirección < 15°)", eval: null}
-    - {id: B5, nombre: "Patear balón quieto (dirección < 10°, velocidad ±15%)", eval: null}
-  juego_B6_B9:
-    - {id: B6, nombre: "Conducir 20 m caminando y trotando", eval: null}
-    - {id: B7, nombre: "Recibir y pasar (a < 1 m del objetivo)", eval: null}
-    - {id: B8, nombre: "Tiro a portería con la fuerza pedida", eval: null}
-    - {id: B9, nombre: "Jugada completa: conducir, controlar, tirar", eval: null}
+stage_3_ball:
+  physics:
+    - {id: F, name: "Ball physics validated (bounce, roll, air, spin)", eval: null}
+  basics_B0_B5:
+    - {id: B0, name: "Move around the ball without stepping on it or tripping", eval: null}
+    - {id: B1, name: "Touch with the requested part of the foot", eval: null}
+    - {id: B2, name: "Step on and control it for 3 s without falling", eval: null}
+    - {id: B3, name: "First touch: ball ends < 1 m away", eval: null}
+    - {id: B4, name: "Push with short touches (direction < 15°)", eval: null}
+    - {id: B5, name: "Kick a still ball (direction < 10°, speed ±15%)", eval: null}
+  play_B6_B9:
+    - {id: B6, name: "Dribble 20 m walking and jogging", eval: null}
+    - {id: B7, name: "Receive and pass (< 1 m from target)", eval: null}
+    - {id: B8, name: "Shot on goal with the requested power", eval: null}
+    - {id: B9, name: "Full play: dribble, control, shoot", eval: null}

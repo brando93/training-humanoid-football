@@ -1,29 +1,29 @@
-# Recetas de ajuste fino que la corrida diaria va rotando (scripts/remote/train-3b.sh).
-# Regla: con el mismo modelo de partida y el mismo set de clips, cada corrida rechazada pasa a la receta siguiente.
-# Cuando se aprueba un modelo nuevo o cambia el set, se vuelve a la primera. Así cada dólar prueba algo distinto
-# en vez de repetir lo que ya falló (2026-11-27 a 2026-12-05: 6 corridas iguales, todas rechazadas).
+# Fine-tuning recipes the daily run rotates through (scripts/remote/train-3b.sh).
+# Rule: with the same starting model and the same clip set, each rejected run moves on to the next recipe.
+# When a new model is approved or the set changes, it goes back to the first one. That way every dollar tries
+# something different instead of repeating what already failed (2026-11-27 to 2026-12-05: 6 identical runs, all rejected).
 #
-# Hipótesis (2026-12-06): el modelo empeora cuando el actor se descongela; PPO lo aleja de lo que ya sabía.
-# Las recetas prueban pasos más chicos, más calentamiento del crítico o más tiempo.
-# Todas usan training/train_safe.py: ninguna puede dejar un modelo peor (rechazo automático).
-# TRAIN_MIN máximo 45: arranque ~15 + 45 + evaluaciones y subida ~15 = ~75 min, antes del apagado forzado (90).
-recetas:
-  - nombre: base
+# Hypothesis (2026-12-06): the model gets worse once the actor is unfrozen; PPO drifts away from what it already knew.
+# The recipes try smaller steps, a longer critic warm-up or more time.
+# All of them use training/train_safe.py: none can leave a worse model behind (automatic rejection).
+# TRAIN_MIN at most 45: startup ~15 + 45 + evaluations and upload ~15 = ~75 min, before the forced shutdown (90).
+recipes:
+  - name: base
     FT_ACTOR_LR: "5e-5"
     FT_ACTOR_ADAM_LR: "1e-5"
     WARMUP_EPOCHS: "20"
     TRAIN_MIN: "35"
-  - nombre: tasa_5x_menor
+  - name: lr_5x_lower
     FT_ACTOR_LR: "1e-5"
     FT_ACTOR_ADAM_LR: "2e-6"
     WARMUP_EPOCHS: "20"
     TRAIN_MIN: "35"
-  - nombre: tasa_25x_menor_critico_largo
+  - name: lr_25x_lower_long_critic
     FT_ACTOR_LR: "2e-6"
     FT_ACTOR_ADAM_LR: "4e-7"
     WARMUP_EPOCHS: "40"
     TRAIN_MIN: "35"
-  - nombre: tasa_5x_menor_mas_tiempo
+  - name: lr_5x_lower_more_time
     FT_ACTOR_LR: "1e-5"
     FT_ACTOR_ADAM_LR: "2e-6"
     WARMUP_EPOCHS: "20"

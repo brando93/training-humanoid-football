@@ -1,12 +1,12 @@
-# Roles de GitHub Actions para el ciclo diario de entrenamiento y review. Ambos confían SOLO en workflows
-# de la rama main (mismo trust que publish-code: data.aws_iam_policy_document.gha_main_trust). IAM es gratis.
+# GitHub Actions roles for the daily training and review loop. Both trust ONLY workflows
+# on the main branch (same trust as publish-code: data.aws_iam_policy_document.gha_main_trust). IAM is free.
 #
-#   humanoid-gha-launcher : lanza UNA instancia GPU con el launch template (corrida diaria).
-#   humanoid-gha-runs     : lee reportes/videos de las corridas (para abrir el PR) y promueve el modelo
-#                           aprobado (copia candidates/<run> -> approved/ cuando Brandon hace merge).
+#   humanoid-gha-launcher : launches ONE GPU instance from the launch template (daily run).
+#   humanoid-gha-runs     : reads run reports/videos (to open the PR) and promotes the approved
+#                           model (copies candidates/<run> -> approved/ when Brandon merges).
 
 # ---------------------------------------------------------------------------
-# Lanzador
+# Launcher
 # ---------------------------------------------------------------------------
 resource "aws_iam_role" "gha_launcher" {
   name                 = "humanoid-gha-launcher"
@@ -26,7 +26,7 @@ data "aws_iam_policy_document" "gha_launcher" {
     resources = ["*"]
   }
 
-  # Solo puede lanzar con NUESTRO launch template (que fija AMI, spot, disco, apagado forzado) y tipos GPU.
+  # Can only launch with OUR launch template (which pins AMI, spot, disk, forced shutdown) and GPU types.
   statement {
     sid       = "RunWithTemplateOnly"
     actions   = ["ec2:RunInstances"]
@@ -80,7 +80,7 @@ data "aws_iam_policy_document" "gha_launcher" {
     resources = ["arn:aws:iam::${var.account_id}:role/aws-service-role/spot.amazonaws.com/*"]
   }
 
-  # El lanzador respeta el freno de costos y muestra el gasto.
+  # The launcher honors the cost guard and shows the spend.
   statement {
     sid       = "ReadGuard"
     actions   = ["ssm:GetParameter"]
@@ -101,7 +101,7 @@ resource "aws_iam_role_policy" "gha_launcher" {
 }
 
 # ---------------------------------------------------------------------------
-# Reportes y promoción del modelo aprobado
+# Reports and promotion of the approved model
 # ---------------------------------------------------------------------------
 resource "aws_iam_role" "gha_runs" {
   name                 = "humanoid-gha-runs"
@@ -128,7 +128,7 @@ data "aws_iam_policy_document" "gha_runs" {
     resources = ["${local.artifacts_arn}/reports/runs/*", "${local.artifacts_arn}/checkpoints/3b/candidates/*", "${local.artifacts_arn}/guard/*"]
   }
 
-  # measure-run.yml: mide en MuJoCo fuera de la GPU. Lee clips y modelo aprobado; escribe solo reportes de corridas.
+  # measure-run.yml: measures in MuJoCo off the GPU. Reads clips and the approved model; writes only run reports.
   statement {
     sid       = "MeasureRead"
     actions   = ["s3:GetObject"]
