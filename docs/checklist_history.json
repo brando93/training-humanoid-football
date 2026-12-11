@@ -29,8 +29,12 @@
   },
   "caer_seguro": {},
   "sprint": {},
-  "trote_a_carrera": {},
-  "correr_parar_correr": {},
+  "trote_a_carrera": {
+    "check_first": "2026-12-11"
+  },
+  "correr_parar_correr": {
+    "check_first": "2026-12-11"
+  },
   "corte_90_trote": {
     "check_first": "2026-11-23"
   },
