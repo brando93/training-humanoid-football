@@ -1,7 +1,7 @@
 # Naturalness review by Claude
 
 Claude reviews every run PR titled "Run <id>: review" instead of Brandon. A scheduled task in the Claude desktop
-app runs this procedure; Brandon only merges (or closes) when Claude's verdict says so.
+app runs this procedure. Brandon reads the verdict on his phone (GitHub app) and merges or closes the PR there.
 
 ## Procedure
 1. `scripts/review/contact_sheets.sh <run_id> <scratch_dir>`: one PNG per clip, 12 evenly spaced frames,
@@ -9,7 +9,16 @@ app runs this procedure; Brandon only merges (or closes) when Claude's verdict s
 2. Look at every sheet. Map the GIF prefix (the eval id, e.g. `hacia_atras`) to the checklist id with the `eval`
    field of `configs/skills_checklist.yaml`; skills without a clip stay out of the block.
 3. Score the **right** figure against how a real footballer moves, and compare it with the left one.
-4. Post ONE PR comment with the block below (`gh pr comment`). The apply-review workflow stores it within ~1 min.
+4. Post ONE PR comment (`gh pr comment`), readable on a phone: first a short summary in Spanish for Brandon,
+   then the block below. The apply-review workflow stores the block within ~1 min.
+
+```markdown
+## 🤖 Veredicto de Claude: ✅ MERGE  (or ⛔ CLOSE)
+**Gana:** … · **Pierde:** … · **Costo:** $…
+- Lo bueno: one line.
+- Lo que no parece natural: one line per skill.
+**Qué hacer:** Merge desde la app de GitHub. (or: Cerrar sin merge.)
+```
 
 ```yaml
 naturalness:
