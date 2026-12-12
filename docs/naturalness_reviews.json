@@ -17,6 +17,14 @@
   "date": "2026-12-12",
   "pr": 29
  },
+ "caminar": {
+  "score": 4,
+  "vs_previous": "same",
+  "defects": [],
+  "run_id": "2026-12-11-0802",
+  "date": "2026-12-12",
+  "pr": 32
+ },
  "caminar_atras": {
   "score": 5,
   "vs_previous": "same",
@@ -47,9 +55,9 @@
   "defects": [
    "odd_arms"
   ],
-  "run_id": "2026-12-08-0459",
+  "run_id": "2026-12-11-0802",
   "date": "2026-12-12",
-  "pr": 29
+  "pr": 32
  },
  "correr_parar_correr": {
   "score": 3,
@@ -93,9 +101,9 @@
   "defects": [
    "stiff"
   ],
-  "run_id": "2026-12-08-0459",
+  "run_id": "2026-12-11-0802",
   "date": "2026-12-12",
-  "pr": 29
+  "pr": 32
  },
  "giro_corriendo": {
   "score": 5,
@@ -117,9 +125,9 @@
   "score": 4,
   "vs_previous": "same",
   "defects": [],
-  "run_id": "2026-12-08-0459",
+  "run_id": "2026-12-11-0802",
   "date": "2026-12-12",
-  "pr": 29
+  "pr": 32
  },
  "saltar_dos_pies": {
   "score": 5,
@@ -130,12 +138,14 @@
   "pr": 8
  },
  "salto_con_carrera": {
-  "score": 5,
-  "vs_previous": "same",
-  "defects": [],
-  "run_id": "2026-11-24-0250",
-  "date": "2026-11-24",
-  "pr": 8
+  "score": 3,
+  "vs_previous": "better",
+  "defects": [
+   "stiff"
+  ],
+  "run_id": "2026-12-11-0802",
+  "date": "2026-12-12",
+  "pr": 32
  },
  "saltos_un_pie": {
   "score": 5,
@@ -151,9 +161,9 @@
   "defects": [
    "odd_arms"
   ],
-  "run_id": "2026-12-08-0459",
+  "run_id": "2026-12-11-0802",
   "date": "2026-12-12",
-  "pr": 29
+  "pr": 32
  },
  "un_pie": {
   "score": 5,

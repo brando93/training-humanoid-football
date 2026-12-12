@@ -1,0 +1,56 @@
+{
+ "run_id": "2026-12-11-0802",
+ "pr": 32,
+ "reviewer": "brando93",
+ "date": "2026-12-12",
+ "url": "https://github.com/brando93/training-humanoid-football/pull/32#issuecomment-7655654783",
+ "naturalness": {
+  "salto_con_carrera": 3,
+  "levantarse": 4,
+  "caminar": 4,
+  "correr": 3,
+  "trote_a_carrera": 3,
+  "gesto_patada": 3
+ },
+ "detail": {
+  "salto_con_carrera": {
+   "score": 3,
+   "vs_previous": "better",
+   "defects": [
+    "stiff"
+   ]
+  },
+  "levantarse": {
+   "score": 4,
+   "vs_previous": "same",
+   "defects": []
+  },
+  "caminar": {
+   "score": 4,
+   "vs_previous": "same",
+   "defects": []
+  },
+  "correr": {
+   "score": 3,
+   "vs_previous": "same",
+   "defects": [
+    "odd_arms"
+   ]
+  },
+  "trote_a_carrera": {
+   "score": 3,
+   "vs_previous": "same",
+   "defects": [
+    "odd_arms"
+   ]
+  },
+  "gesto_patada": {
+   "score": 3,
+   "vs_previous": "same",
+   "defects": [
+    "stiff"
+   ]
+  }
+ },
+ "comments": "🤖 Review by Claude. Verdict: MERGE\n+1 does-it (con_carrera), no losses, no visual regression in the reviewed clips.\nPersisting defects: low arm swing when running; stiff support leg and short follow-through in the kick."
+}
