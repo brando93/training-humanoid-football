@@ -12,7 +12,9 @@
     "check_first": "2026-11-23"
   },
   "girar_en_sitio": {},
-  "caminar_girando": {},
+  "caminar_girando": {
+    "check_first": "2026-12-12"
+  },
   "trotar": {},
   "correr": {},
   "arrancar": {
@@ -30,10 +32,12 @@
   "caer_seguro": {},
   "sprint": {},
   "trote_a_carrera": {
-    "check_first": "2026-12-11"
+    "check_first": "2026-12-11",
+    "check_lost": "2026-12-12"
   },
   "correr_parar_correr": {
-    "check_first": "2026-12-11"
+    "check_first": "2026-12-11",
+    "check_lost": "2026-12-12"
   },
   "corte_90_trote": {
     "check_first": "2026-11-23"
@@ -51,7 +55,8 @@
   },
   "cabecear_salto": {},
   "gesto_patada": {
-    "check_first": "2026-11-23"
+    "check_first": "2026-11-23",
+    "check_lost": "2026-12-12"
   },
   "F": {},
   "B0": {},

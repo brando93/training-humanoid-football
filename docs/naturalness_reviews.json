@@ -7,6 +7,16 @@
   "date": "2026-11-24",
   "pr": 8
  },
+ "cabecear_salto": {
+  "score": 3,
+  "vs_previous": "same",
+  "defects": [
+   "stiff"
+  ],
+  "run_id": "2026-12-08-0459",
+  "date": "2026-12-12",
+  "pr": 29
+ },
  "caminar_atras": {
   "score": 5,
   "vs_previous": "same",
@@ -14,6 +24,14 @@
   "run_id": "2026-11-24-0250",
   "date": "2026-11-24",
   "pr": 8
+ },
+ "caminar_girando": {
+  "score": 4,
+  "vs_previous": "same",
+  "defects": [],
+  "run_id": "2026-12-08-0459",
+  "date": "2026-12-12",
+  "pr": 29
  },
  "caminar_lateral": {
   "score": 5,
@@ -24,34 +42,34 @@
   "pr": 8
  },
  "correr": {
-  "score": 4,
+  "score": 3,
   "vs_previous": "same",
   "defects": [
-   "unstable_end"
+   "odd_arms"
   ],
-  "run_id": "2026-11-24-0250",
-  "date": "2026-11-24",
-  "pr": 8
+  "run_id": "2026-12-08-0459",
+  "date": "2026-12-12",
+  "pr": 29
  },
  "correr_parar_correr": {
-  "score": 4,
+  "score": 3,
   "vs_previous": "same",
   "defects": [
-   "unstable_end"
+   "odd_arms"
   ],
-  "run_id": "2026-11-24-0250",
-  "date": "2026-11-24",
-  "pr": 8
+  "run_id": "2026-12-08-0459",
+  "date": "2026-12-12",
+  "pr": 29
  },
  "corte_90_carrera": {
-  "score": 4,
+  "score": 3,
   "vs_previous": "same",
   "defects": [
-   "unstable_end"
+   "stiff"
   ],
-  "run_id": "2026-11-24-0250",
-  "date": "2026-11-24",
-  "pr": 8
+  "run_id": "2026-12-08-0459",
+  "date": "2026-12-12",
+  "pr": 29
  },
  "corte_90_trote": {
   "score": 5,
@@ -70,14 +88,14 @@
   "pr": 8
  },
  "gesto_patada": {
-  "score": 4,
+  "score": 3,
   "vs_previous": "same",
   "defects": [
-   "unstable_end"
+   "stiff"
   ],
-  "run_id": "2026-11-24-0250",
-  "date": "2026-11-24",
-  "pr": 8
+  "run_id": "2026-12-08-0459",
+  "date": "2026-12-12",
+  "pr": 29
  },
  "giro_corriendo": {
   "score": 5,
@@ -96,12 +114,12 @@
   "pr": 8
  },
  "levantarse": {
-  "score": 5,
+  "score": 4,
   "vs_previous": "same",
   "defects": [],
-  "run_id": "2026-11-24-0250",
-  "date": "2026-11-24",
-  "pr": 8
+  "run_id": "2026-12-08-0459",
+  "date": "2026-12-12",
+  "pr": 29
  },
  "saltar_dos_pies": {
   "score": 5,
@@ -128,14 +146,14 @@
   "pr": 8
  },
  "trote_a_carrera": {
-  "score": 4,
+  "score": 3,
   "vs_previous": "same",
   "defects": [
-   "unstable_end"
+   "odd_arms"
   ],
-  "run_id": "2026-11-24-0250",
-  "date": "2026-11-24",
-  "pr": 8
+  "run_id": "2026-12-08-0459",
+  "date": "2026-12-12",
+  "pr": 29
  },
  "un_pie": {
   "score": 5,
