@@ -1,6 +1,6 @@
 # Football player skills checklist
 
-Latest measurement: **Phase 3b: tracker fine-tuning on CMU clips** (2026-12-12), file `reports/runs/2026-12-08-0459/metrics.json`.
+Latest measurement: **Baseline measurement: approved model, untrained, all measured clips** (2026-12-12), file `reports/runs/2026-12-12-base/metrics.json`.
 **Checked: 12 of 37.** Does it (naturalness not yet scored): 18.
 
 Order: first move like a human, naturally (stage 1), then athletic movement for football (stage 2),
@@ -18,13 +18,13 @@ A skill gets ✅ only when it meets **both** columns:
 |---|---|---|---|---|---|---|
 | | **Posture and balance** | | | | | |
 | 🟡 | Stand still, relaxed | ✅ 100% · 6.2 cm | ⏳ no score | ⬜ | ⬜ | does it; your naturalness score is missing |
-| ✅ | Balance on one foot | ✅ 100% · 8.5 cm | ✅ 5/5 | ⬜ | ⬜ | checked since 2026-11-23; scored 2026-11-24 (run 2026-11-24-0250) |
-| 🟡 | Crouch and stand back up | 🟡 75% · 7.1 cm | ⏳ no score | ⬜ | ⬜ | fails: 23_14 (0/5) |
+| ✅ | Balance on one foot | ✅ 100% · 8.4 cm | ✅ 5/5 | ⬜ | ⬜ | checked since 2026-11-23; scored 2026-11-24 (run 2026-11-24-0250) |
+| 🟡 | Crouch and stand back up | 🟡 75% · 7.0 cm | ⏳ no score | ⬜ | ⬜ | fails: 23_14 (0/5) |
 | | **Walking** | | | | | |
 | 🟡 | Walk forward | 🟡 75% · 7.1 cm | ⏳ no score | ⬜ | ⬜ | fails: 16_15 (0/5) |
 | ✅ | Walk backward | ✅ 100% · 6.5 cm | ✅ 5/5 | ⬜ | ⬜ | checked since 2026-11-23; scored 2026-11-24 (run 2026-11-24-0250) |
-| ✅ | Side steps | ✅ 100% · 8.8 cm | ✅ 5/5 | ⬜ | ⬜ | checked since 2026-11-23; scored 2026-11-24 (run 2026-11-24-0250) |
-| 🟡 | Turn in place | ✅ 100% · 7.2 cm | ⏳ no score | ⬜ | ⬜ | does it; your naturalness score is missing |
+| ✅ | Side steps | ✅ 100% · 8.9 cm | ✅ 5/5 | ⬜ | ⬜ | checked since 2026-11-23; scored 2026-11-24 (run 2026-11-24-0250) |
+| 🟡 | Turn in place | ✅ 100% · 7.1 cm | ⏳ no score | ⬜ | ⬜ | does it; your naturalness score is missing |
 | ✅ | Walk while changing direction | ✅ 100% · 5.9 cm | ✅ 4/5 | ⬜ | ⬜ | checked since 2026-12-12; scored 2026-12-12 (run 2026-12-08-0459) |
 | | **Running** | | | | | |
 | 🟡 | Jog | 🟡 100% · 11.7 cm | ⏳ no score | ⬜ | ⬜ | error ≥ 10 cm |
@@ -43,7 +43,7 @@ A skill gets ✅ only when it meets **both** columns:
 |---|---|---|---|---|---|---|
 | | **Speed** | | | | | |
 | ⬜ | Sprint | ⬜ untested | ⬜ | ⬜ | ⬜ | No clips yet |
-| 🟡 | Jog into a run | ✅ 100% · 5.7 cm | ❌ 3/5 | ⬜ | ⬜ | ⚠️ lost the check on 2026-12-12; scored 2026-12-12 (run 2026-12-08-0459); defects: odd_arms |
+| 🟡 | Jog into a run | ✅ 100% · 5.8 cm | ❌ 3/5 | ⬜ | ⬜ | ⚠️ lost the check on 2026-12-12; scored 2026-12-12 (run 2026-12-08-0459); defects: odd_arms |
 | 🟡 | Run, stop and run again | ✅ 100% · 7.0 cm | ❌ 3/5 | ⬜ | ⬜ | ⚠️ lost the check on 2026-12-12; scored 2026-12-12 (run 2026-12-08-0459); defects: odd_arms |
 | | **Agility** | | | | | |
 | ✅ | 90° cut while jogging | ✅ 100% · 8.7 cm | ✅ 5/5 | ⬜ | ⬜ | checked since 2026-11-23; scored 2026-11-24 (run 2026-11-24-0250) |
@@ -52,7 +52,7 @@ A skill gets ✅ only when it meets **both** columns:
 | ✅ | Fast lateral shuffle | ✅ 100% · 8.1 cm | ✅ 5/5 | ⬜ | ⬜ | checked since 2026-11-23; scored 2026-11-24 (run 2026-11-24-0250) |
 | | **Jumps** | | | | | |
 | 🟡 | Running jump | 🟡 100% · 10.3 cm | ✅ 5/5 | ⬜ | ⬜ | error ≥ 10 cm; scored 2026-11-24 (run 2026-11-24-0250) |
-| ✅ | One-footed hops | ✅ 100% · 8.1 cm | ✅ 5/5 | ⬜ | ⬜ | checked since 2026-11-23; scored 2026-11-24 (run 2026-11-24-0250) |
+| ✅ | One-footed hops | ✅ 100% · 7.9 cm | ✅ 5/5 | ⬜ | ⬜ | checked since 2026-11-23; scored 2026-11-24 (run 2026-11-24-0250) |
 | 🟡 | Jump to head the ball | ✅ 100% · 8.9 cm | ❌ 3/5 | ⬜ | ⬜ | scored 2026-12-12 (run 2026-12-08-0459); defects: stiff |
 | | **Technique** | | | | | |
 | 🟡 | Football kick motion (no ball) | ✅ 100% · 6.5 cm | ❌ 3/5 | ⬜ | ⬜ | ⚠️ lost the check on 2026-12-12; scored 2026-12-12 (run 2026-12-08-0459); defects: stiff |
