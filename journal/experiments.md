@@ -148,3 +148,10 @@ Format of each entry:
   credentials and uploads in a separate step (`UPLOAD_ONLY=1`). Job timeout 150 → 240 min (it was close to the limit).
 - The watchdog no longer turns its own workflow red on alerts: the 🚨 comment is the notification; the red run only
   duplicated the failure email.
+
+## 2026-12-12 — Claude reviews naturalness
+- Brandon cannot review every run. Claude reviews instead: `scripts/review/contact_sheets.sh` turns each run GIF into
+  a 12-frame sheet (approved | new); a scheduled task in the Claude desktop app scores each skill against real
+  football movement and posts the `naturalness:` block (`docs/claude_review.md`), with a MERGE / CLOSE verdict.
+- First test on run 2026-12-10-0615: the kick matches the approved model; on `levantarse` 140_03 the new model falls
+  back while getting up and the approved one stands. That confirms the automatic rejection was right there.
