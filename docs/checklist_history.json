@@ -49,7 +49,9 @@
   "lateral_corriendo": {
     "check_first": "2026-11-23"
   },
-  "salto_con_carrera": {},
+  "salto_con_carrera": {
+    "check_first": "2026-12-12"
+  },
   "saltos_un_pie": {
     "check_first": "2026-11-23"
   },
