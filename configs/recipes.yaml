@@ -7,24 +7,20 @@
 # The recipes try smaller steps, a longer critic warm-up or more time.
 # All of them use training/train_safe.py: none can leave a worse model behind (automatic rejection).
 # TRAIN_MIN at most 45: startup ~15 + 45 + evaluations and upload ~15 = ~75 min, before the forced shutdown (90).
+# All at 45 since 2026-12-12 (was 35): the most training per run the current shutdown allows.
 recipes:
   - name: base
     FT_ACTOR_LR: "5e-5"
     FT_ACTOR_ADAM_LR: "1e-5"
     WARMUP_EPOCHS: "20"
-    TRAIN_MIN: "35"
+    TRAIN_MIN: "45"
   - name: lr_5x_lower
     FT_ACTOR_LR: "1e-5"
     FT_ACTOR_ADAM_LR: "2e-6"
     WARMUP_EPOCHS: "20"
-    TRAIN_MIN: "35"
+    TRAIN_MIN: "45"
   - name: lr_25x_lower_long_critic
     FT_ACTOR_LR: "2e-6"
     FT_ACTOR_ADAM_LR: "4e-7"
     WARMUP_EPOCHS: "40"
-    TRAIN_MIN: "35"
-  - name: lr_5x_lower_more_time
-    FT_ACTOR_LR: "1e-5"
-    FT_ACTOR_ADAM_LR: "2e-6"
-    WARMUP_EPOCHS: "20"
     TRAIN_MIN: "45"

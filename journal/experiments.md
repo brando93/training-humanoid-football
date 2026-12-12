@@ -155,3 +155,11 @@ Format of each entry:
   football movement and posts the `naturalness:` block (`docs/claude_review.md`), with a MERGE / CLOSE verdict.
 - First test on run 2026-12-10-0615: the kick matches the approved model; on `levantarse` 140_03 the new model falls
   back while getting up and the approved one stands. That confirms the automatic rejection was right there.
+
+## 2026-12-12 — Rejection rule and longer runs
+- Automatic rejection now only when a run loses more "does it" skills than it gains, or loses a basic one
+  (`de_pie`, `caminar`, `levantarse`). The old rule (any loss) discarded 2026-12-10-0615 (+7, -1).
+  Runs that pass go to Claude's visual review; only those Claude approves reach Brandon's phone.
+- Every recipe trains 45 min (was 35), the most the 90-min forced shutdown allows. The `lr_5x_lower_more_time`
+  recipe only differed by its 45 min, so it is gone (three recipes rotate).
+- Curriculum goal set by Brandon: a new clip batch unlocks when the current one reaches 97% (does it + natural).

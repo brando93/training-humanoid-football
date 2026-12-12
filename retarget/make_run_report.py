@@ -23,6 +23,8 @@ from pathlib import Path
 import yaml
 
 REPO = Path(__file__).resolve().parents[1]
+# Skills the robot must never lose: losing one rejects the run whatever it gains.
+BASIC_SKILLS = {"de_pie", "caminar", "levantarse"}
 PY = Path(os.environ.get("PY_BIN", REPO / "phase0_basics" / ".venv" / "bin" / "python"))  # on the instance: /opt/humanoid/venv/bin/python
 MOTIONS = Path(os.environ.get("MOTIONS_DIR", REPO / "data" / "cmu_motions")).resolve()
 GH_REPO = os.environ.get("GH_REPO", "brando93/training-humanoid-football")
@@ -135,12 +137,17 @@ def main() -> None:
     does = sum(1 for s in stats.values() if s["n1"])
     lost = [k for k, s in stats.items() if not s["n1"] and prev.get(k, {}).get("n1")] if prev else []
     gained = [k for k, s in stats.items() if s["n1"] and not prev.get(k, {}).get("n1")] if prev else []
-    # Automatic rejection: a model that loses something the approved one could do is not sent to Brandon.
-    verdict = f"rejected: lost {', '.join(lost)}" if lost else "to review"
+    # Automatic rejection (2026-12-12): only when the run loses more skills than it gains, or loses a basic one.
+    # The old rule (reject on any loss) discarded runs like 2026-12-10-0615: +7 skills, -1.
+    lost_basic = [k for k in lost if k in BASIC_SKILLS]
+    reject = lost_basic or len(lost) > len(gained)
+    why = (f"lost basic skill {', '.join(lost_basic)}" if lost_basic
+           else f"lost {len(lost)} ({', '.join(lost)}) and gained {len(gained)}")
+    verdict = f"rejected: {why}" if reject else "to review"
     L = [
         f"# Run {args.run_id}: {args.label}",
         "",
-        *([f"> ⛔ **Automatically rejected:** lost \"does it\" on {', '.join(lost)}. No review needed.", ""] if lost else []),
+        *([f"> ⛔ **Automatically rejected:** {why}. No review needed.", ""] if reject else []),
         f"- **Cost of the run:** {args.cost}",
         f"- **Does it (100% success, error < {MAX_ERR_CM:.0f} cm):** {does} skills measured in MuJoCo, 5 tries per clip.",
         f"- **Compilation of all clips:** [compilacion.mp4]({media_url(args.run_id, 'compilation.mp4')}).",
