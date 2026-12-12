@@ -1,0 +1,175 @@
+{
+ "run_id": "2026-12-08-0459",
+ "label": "Phase 3b: tracker fine-tuning on CMU clips",
+ "cost": "≈ $0.80 (g6.2xlarge spot, 48 min; measurement and clips off the GPU, $0)",
+ "eval_file": "repeat_2026-12-08-0459.json",
+ "verdict": "to review",
+ "lost": [],
+ "gained": [
+  "cabecear",
+  "caminar_girando",
+  "correr_parar_correr",
+  "de_pie",
+  "girar_en_sitio",
+  "trote_a_carrera"
+ ],
+ "skills": {
+  "agacharse": {
+   "rate": 0.75,
+   "err_cm": 7.1,
+   "does_it": false,
+   "fail": [
+    "23_14 (0/5)"
+   ]
+  },
+  "arrancar": {
+   "rate": 1.0,
+   "err_cm": 6.44,
+   "does_it": true,
+   "fail": []
+  },
+  "cabecear": {
+   "rate": 1.0,
+   "err_cm": 8.92,
+   "does_it": true,
+   "fail": []
+  },
+  "caer_seguro": {
+   "rate": 0.5,
+   "err_cm": 16.03,
+   "does_it": false,
+   "fail": [
+    "127_23 (0/5)",
+    "90_16 (0/5)"
+   ]
+  },
+  "caminar": {
+   "rate": 0.75,
+   "err_cm": 7.1,
+   "does_it": false,
+   "fail": [
+    "16_15 (0/5)"
+   ]
+  },
+  "caminar_girando": {
+   "rate": 1.0,
+   "err_cm": 5.94,
+   "does_it": true,
+   "fail": []
+  },
+  "con_carrera": {
+   "rate": 1.0,
+   "err_cm": 10.35,
+   "does_it": false,
+   "fail": []
+  },
+  "correr_parar_correr": {
+   "rate": 1.0,
+   "err_cm": 7.04,
+   "does_it": true,
+   "fail": []
+  },
+  "correr_recto": {
+   "rate": 1.0,
+   "err_cm": 10.62,
+   "does_it": false,
+   "fail": []
+  },
+  "corte_90_carrera": {
+   "rate": 1.0,
+   "err_cm": 10.55,
+   "does_it": false,
+   "fail": []
+  },
+  "corte_90_trote": {
+   "rate": 1.0,
+   "err_cm": 8.72,
+   "does_it": true,
+   "fail": []
+  },
+  "de_pie": {
+   "rate": 1.0,
+   "err_cm": 6.17,
+   "does_it": true,
+   "fail": []
+  },
+  "dos_pies": {
+   "rate": 1.0,
+   "err_cm": 9.69,
+   "does_it": true,
+   "fail": []
+  },
+  "frenar_en_seco": {
+   "rate": 1.0,
+   "err_cm": 7.78,
+   "does_it": true,
+   "fail": []
+  },
+  "girar_en_sitio": {
+   "rate": 1.0,
+   "err_cm": 7.15,
+   "does_it": true,
+   "fail": []
+  },
+  "giro_corriendo": {
+   "rate": 1.0,
+   "err_cm": 9.15,
+   "does_it": true,
+   "fail": []
+  },
+  "hacia_atras": {
+   "rate": 1.0,
+   "err_cm": 6.47,
+   "does_it": true,
+   "fail": []
+  },
+  "lateral_corriendo": {
+   "rate": 1.0,
+   "err_cm": 8.05,
+   "does_it": true,
+   "fail": []
+  },
+  "lateral_defensivo": {
+   "rate": 1.0,
+   "err_cm": 8.8,
+   "does_it": true,
+   "fail": []
+  },
+  "levantarse": {
+   "rate": 1.0,
+   "err_cm": 9.79,
+   "does_it": true,
+   "fail": []
+  },
+  "patear_balon_futbol": {
+   "rate": 1.0,
+   "err_cm": 6.51,
+   "does_it": true,
+   "fail": []
+  },
+  "saltos_un_pie": {
+   "rate": 1.0,
+   "err_cm": 8.05,
+   "does_it": true,
+   "fail": []
+  },
+  "trotar": {
+   "rate": 1.0,
+   "err_cm": 11.65,
+   "does_it": false,
+   "fail": []
+  },
+  "trote_a_carrera": {
+   "rate": 1.0,
+   "err_cm": 5.72,
+   "does_it": true,
+   "fail": []
+  },
+  "un_pie": {
+   "rate": 1.0,
+   "err_cm": 8.46,
+   "does_it": true,
+   "fail": []
+  }
+ }
+}

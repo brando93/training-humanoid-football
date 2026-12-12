@@ -1,0 +1,72 @@
+{
+ "run_id": "2026-12-08-0459",
+ "pr": 29,
+ "reviewer": "brando93",
+ "date": "2026-12-12",
+ "url": "https://github.com/brando93/training-humanoid-football/pull/29#issuecomment-7647199973",
+ "naturalness": {
+  "levantarse": 4,
+  "cabecear_salto": 3,
+  "caminar_girando": 4,
+  "correr_parar_correr": 3,
+  "trote_a_carrera": 3,
+  "correr": 3,
+  "corte_90_carrera": 3,
+  "gesto_patada": 3
+ },
+ "detail": {
+  "levantarse": {
+   "score": 4,
+   "vs_previous": "same",
+   "defects": []
+  },
+  "cabecear_salto": {
+   "score": 3,
+   "vs_previous": "same",
+   "defects": [
+    "stiff"
+   ]
+  },
+  "caminar_girando": {
+   "score": 4,
+   "vs_previous": "same",
+   "defects": []
+  },
+  "correr_parar_correr": {
+   "score": 3,
+   "vs_previous": "same",
+   "defects": [
+    "odd_arms"
+   ]
+  },
+  "trote_a_carrera": {
+   "score": 3,
+   "vs_previous": "same",
+   "defects": [
+    "odd_arms"
+   ]
+  },
+  "correr": {
+   "score": 3,
+   "vs_previous": "same",
+   "defects": [
+    "odd_arms"
+   ]
+  },
+  "corte_90_carrera": {
+   "score": 3,
+   "vs_previous": "same",
+   "defects": [
+    "stiff"
+   ]
+  },
+  "gesto_patada": {
+   "score": 3,
+   "vs_previous": "same",
+   "defects": [
+    "stiff"
+   ]
+  }
+ },
+ "comments": "🤖 Review by Claude. Verdict: MERGE\nGains 6 \"does it\" skills, loses none; every reviewed clip looks like the approved model, no falls.\nlevantarse 140_03: full get-up, ends standing and balanced.\nRunning clips (127_04, 127_09, 127_19, 16_51): legs and trunk lean are plausible, but the arms stay low and barely swing; a player pumps them.\nKick 10_01: backswing and follow-through are small, support leg stays straight; reads as a soft pass, not a shot.\nHeader 13_12: arms go up, but there is almost no knee bend before the jump."
+}
