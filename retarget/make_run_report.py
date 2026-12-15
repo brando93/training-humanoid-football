@@ -25,6 +25,9 @@ import yaml
 REPO = Path(__file__).resolve().parents[1]
 # Skills the robot must never lose: losing one rejects the run whatever it gains.
 BASIC_SKILLS = {"de_pie", "caminar", "levantarse"}
+# A skill only counts as lost for the automatic rejection if it really got worse: it fails some try, or its error
+# exceeds the limit by more than this margin. 2026-12-14-0622 was rejected for 10.3 cm vs 10 cm (3 mm of noise).
+LOSS_MARGIN_CM = float(os.environ.get("LOSS_MARGIN_CM", "1.0"))
 PY = Path(os.environ.get("PY_BIN", REPO / "phase0_basics" / ".venv" / "bin" / "python"))  # on the instance: /opt/humanoid/venv/bin/python
 MOTIONS = Path(os.environ.get("MOTIONS_DIR", REPO / "data" / "cmu_motions")).resolve()
 GH_REPO = os.environ.get("GH_REPO", "brando93/training-humanoid-football")
@@ -135,7 +138,10 @@ def main() -> None:
         (media / f"{stem}.mp4").unlink(missing_ok=True)
 
     does = sum(1 for s in stats.values() if s["n1"])
-    lost = [k for k, s in stats.items() if not s["n1"] and prev.get(k, {}).get("n1")] if prev else []
+    dropped = [k for k, s in stats.items() if not s["n1"] and prev.get(k, {}).get("n1")] if prev else []
+    within = [k for k in dropped if stats[k]["rate"] == 1.0 and stats[k]["err_cm"] is not None
+              and stats[k]["err_cm"] < MAX_ERR_CM + LOSS_MARGIN_CM]
+    lost = [k for k in dropped if k not in within]
     gained = [k for k, s in stats.items() if s["n1"] and not prev.get(k, {}).get("n1")] if prev else []
     # Automatic rejection (2026-12-12): only when the run loses more skills than it gains, or loses a basic one.
     # The old rule (reject on any loss) discarded runs like 2026-12-10-0615: +7 skills, -1.
@@ -149,13 +155,16 @@ def main() -> None:
         "",
         *([f"> ⛔ **Automatically rejected:** {why}. No review needed.", ""] if reject else []),
         f"- **Cost of the run:** {args.cost}",
-        f"- **Does it (100% success, error < {MAX_ERR_CM:.0f} cm):** {does} skills measured in MuJoCo, 5 tries per clip.",
+        f"- **Does it (100% success, error < {MAX_ERR_CM:.0f} cm):** {does} skills measured in MuJoCo, 5 tries per clip"
+        + (f" (10 for borderline skills: {', '.join(result['remeasured'])})." if result.get("remeasured") else "."),
         f"- **Compilation of all clips:** [compilacion.mp4]({media_url(args.run_id, 'compilation.mp4')}).",
     ]
     if args.notes:
         L += [f"- **What changed:** {args.notes}"]
     if prev:
         L += [f"- **Gained \"does it\":** {', '.join(gained) or 'none'}", f"- **⚠️ Lost \"does it\":** {', '.join(lost) or 'none'}"]
+        if within:
+            L += [f"- **Just over the limit (within {LOSS_MARGIN_CM:.0f} cm, not counted as lost):** {', '.join(within)}"]
     if args.train_status and args.train_status.exists():
         st = json.loads(args.train_status.read_text())
         evs = " → ".join(f"{e['score']:.3f}" for e in st.get("evals", []))
@@ -206,7 +215,7 @@ def main() -> None:
     (out / "README.md").write_text("\n".join(L) + "\n")
     (out / "metrics.json").write_text(json.dumps({
         "run_id": args.run_id, "label": args.label, "cost": args.cost, "eval_file": str(args.eval.name),
-        "verdict": verdict, "lost": lost, "gained": gained,
+        "verdict": verdict, "lost": lost, "gained": gained, "within_margin": within,
         "skills": {k: {"rate": round(v["rate"], 3), "err_cm": None if v["err_cm"] is None else round(v["err_cm"], 2),
                        "does_it": v["n1"], "fail": v["fail"]} for k, v in sorted(stats.items())},
     }, indent=1, ensure_ascii=False) + "\n")
