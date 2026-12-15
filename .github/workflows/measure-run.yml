@@ -6,9 +6,11 @@ name: measure-run
 
 on:
   schedule:
-    # After daily-train (16:07 UTC; the GPU finishes in ~1 h).
-    # Public repo: unlimited minutes on 4-core runners (~1 h for 88 clips ×5).
-    - cron: "17 17,18,20 * * *"
+    # Every hour: GitHub delays scheduled workflows by up to ~14 h, so fixed slots after daily-train missed runs
+    # that finished late (2026-12-14-0622 trained at 07:40 UTC and was measured 30 h later).
+    # When nothing is waiting the job ends in seconds (one S3 listing); the concurrency group serializes runs.
+    # Public repo: unlimited minutes on 4-core runners.
+    - cron: "17 * * * *"
   workflow_dispatch:
   push:
     branches: ["claude/costo-*"]
