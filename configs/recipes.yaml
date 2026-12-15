@@ -8,7 +8,15 @@
 # All of them use training/train_safe.py: none can leave a worse model behind (automatic rejection).
 # TRAIN_MIN at most 45: startup ~15 + 45 + evaluations and upload ~15 = ~75 min, before the forced shutdown (90).
 # All at 45 since 2026-12-12 (was 35): the most training per run the current shutdown allows.
+# 2026-12-15: base_anchor goes first. Same rates as base plus ANCHOR_COEF (training/train_safe.py): every step pays
+# KL(approved || current) on the same observations, so the run keeps what it already did well while it learns.
 recipes:
+  - name: base_anchor
+    FT_ACTOR_LR: "5e-5"
+    FT_ACTOR_ADAM_LR: "1e-5"
+    WARMUP_EPOCHS: "20"
+    TRAIN_MIN: "45"
+    ANCHOR_COEF: "1.0"
   - name: base
     FT_ACTOR_LR: "5e-5"
     FT_ACTOR_ADAM_LR: "1e-5"
