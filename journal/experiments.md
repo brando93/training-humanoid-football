@@ -164,6 +164,13 @@ Format of each entry:
   recipe only differed by its 45 min, so it is gone (three recipes rotate).
 - Curriculum goal set by Brandon: a new clip batch unlocks when the current one reaches 97% (does it + natural).
 
+## 2026-12-15 — Measure every hour instead of three fixed slots
+- **Problem:** GitHub delays scheduled workflows by hours. Run 2026-12-14-0622 finished training at ~07:40 UTC;
+  the delayed measure-run slots had already fired at 07:02, so it waited until the next day (PR 35 opened 30 h after
+  training).
+- **Change:** `measure-run.yml` polls every hour (`17 * * * *`). With nothing to measure it only lists S3 and ends in
+  seconds; the existing concurrency group keeps one measurement at a time. Cost: $0 (public repo, S3 listing).
+- **Metric:** hours from TRAINED to the run PR (target < 4 h; it was 30 h for 2026-12-14-0622).
 ## 2026-12-15 — Anchor to the approved model (stop forgetting)
 - **Problem:** runs lose skills they already had while improving others (2026-12-14-0622 lost `con_carrera`;
   2026-12-10-0615 lost `levantarse`). All skills share the same weights, and PPO drifts on clips it is not focused on.
