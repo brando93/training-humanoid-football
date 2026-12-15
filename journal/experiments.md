@@ -171,6 +171,7 @@ Format of each entry:
 - **Change:** `measure-run.yml` polls every hour (`17 * * * *`). With nothing to measure it only lists S3 and ends in
   seconds; the existing concurrency group keeps one measurement at a time. Cost: $0 (public repo, S3 listing).
 - **Metric:** hours from TRAINED to the run PR (target < 4 h; it was 30 h for 2026-12-14-0622).
+
 ## 2026-12-15 — Measurement noise no longer rejects runs
 - **Problem:** 2026-12-14-0622 was rejected for "losing" `con_carrera`: still 100% success, error 10.3 cm vs the
   10 cm limit (9.9 cm before). Five tries per clip leave a few millimetres of noise, and that decided the run.
