@@ -51,8 +51,10 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           # A run launched today with no PR yet is still training or being measured: wait for it.
-          prs=$(gh pr list --state all --search "created:>=$today" --json headRefName \
-            --jq '[.[] | select((.headRefName | startswith("run/")) and (.headRefName | endswith("-base") | not))] | length')
+          # Match by run id (run/<UTC launch date>-HHMM), not by PR creation date: a PR opened today for yesterday's
+          # run must not count as today's (2026-12-16).
+          prs=$(gh pr list --state all --limit 50 --json headRefName \
+            --jq "[.[] | select((.headRefName | startswith(\"run/$today-\")) and (.headRefName | endswith(\"-base\") | not))] | length")
           if [ "$launched" -gt "$prs" ]; then
             echo "Today's run is still training or being measured (launched $launched, PRs $prs): waiting." >> "$GITHUB_STEP_SUMMARY"
             echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
