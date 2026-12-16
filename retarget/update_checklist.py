@@ -24,15 +24,19 @@ HIST = REPO / "docs" / "checklist_history.json"
 MIN_RUNS = 5
 MAX_ERR_CM = 10.0
 BALL_STAGE = "stage_3_ball"
+CONTACT_STAGE = "stage_4_contact"
+LATER_STAGES = (BALL_STAGE, CONTACT_STAGE)  # not measured until their turn (scaling roadmap in docs/plan.md)
 STAGES = {
     "stage_1_human_movement": "Stage 1 — Move like a human, naturally",
     "stage_2_athletic_football": "Stage 2 — Athletic movement for football (no ball)",
     BALL_STAGE: "Stage 3 — The ball",
+    CONTACT_STAGE: "Stage 4 — Physical duels (1 vs 1, needs an opponent)",
 }
 GROUPS = {
     "posture_and_balance": "Posture and balance", "walking": "Walking", "running": "Running", "jumping": "Jumping",
     "ground": "Ground", "speed": "Speed", "agility": "Agility", "jumps": "Jumps", "technique": "Technique",
     "physics": "Ball physics", "basics_B0_B5": "Ball basics (B0–B5)", "play_B6_B9": "Play (B6–B9)",
+    "body_and_arms": "Body and arms", "shielding": "Shielding the ball", "arm_duels": "Arm duels",
 }
 NATURAL_MIN = 4  # Brandon's score (1-5) from which a skill counts as natural
 REVIEWS = REPO / "docs" / "naturalness_reviews.json"  # written by retarget/apply_review.py
@@ -92,7 +96,7 @@ def main() -> None:
                 nat_txt = "⬜" if s is None else ("⏳ no score" if r is None else f"{'✅' if nat else '❌'} {r['score']}/5")
                 if s is None:
                     does_txt, check = "⬜ untested", "⬜"
-                    detail = "No clips yet" if stage != BALL_STAGE else "Waiting for its stage"
+                    detail = "No clips yet" if stage not in LATER_STAGES else "Waiting for its stage"
                 else:
                     pct = f"{s['rate'] * 100:.0f}%"
                     err = f"{s['err_cm']:.1f} cm" if s["err_cm"] is not None else "—"

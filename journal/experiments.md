@@ -243,3 +243,13 @@ Format of each entry:
   `pull_request_target` on public repositories by default.
 - **Change:** trigger on `pull_request` closed instead. Run PRs come from branches of this repo, so the token can
   dispatch `daily-train`; fork PRs get a read-only token. The workflow checks out nothing. No Actions policy changed.
+
+## 2026-12-16 — New skills: shielding the ball and using the arms
+- **Why (Brandon):** in football the body covers the ball from the opponent, and the arms matter: fend off, push,
+  hold, pull. Neither was in the plan.
+- **Change:** `configs/skills_checklist.yaml` gains a stage 2 group "Body and arms" (arm swing, shielding stance,
+  arm fend-off motion; recordable alone) and a new stage 4 "Physical duels (1 vs 1)" (shield a ball, shield while
+  turning, fend off, push, hold, pull, absorb a push). Stage 4 waits for its turn like the ball stage
+  (`LATER_STAGES` in `retarget/update_checklist.py`; run reports skip it). `docs/plan.md` updated (Phase 3 table and
+  roadmap step 3). Checklist regenerated: 12 of 47 checked; no measurement changed.
+- **Note:** the arm motion is already a known defect (`odd_arms` in Brandon's reviews of running clips).
