@@ -9,6 +9,10 @@
    PATIENCE evaluations in a row, training stops (last.ckpt remains, but the candidate is the BEST: score_based).
 3. Time limit counted from the first epoch (not from Isaac Sim startup): TRAIN_MIN.
 4. State in <save_dir>/safe_train.json: starting score, each evaluation, best score and stop reason.
+6. Anchor to the approved model (ANCHOR_COEF > 0, off by default): a frozen copy of the starting actor is kept and
+   every PPO step adds ANCHOR_COEF * KL(starting policy || current policy) on the same observations. The new policy
+   can still learn, but pays for drifting on what it already did well; that is what makes runs forget skills
+   (2026-12-14-0622 lost con_carrera while training the rest). Logged as actor/anchor_kl.
 5. Fine-grained score: ProtoMotions' score is only the success rate, and a clip only fails once the body drifts > 50 cm.
    That hides whether tracking improves (the checklist asks for < 10 cm), and a whole clip has to go from
    failing to succeeding for it to count (run 2026-11-25-1812: 196/208 -> 195/208, "no improvement").
@@ -32,6 +36,19 @@ FREEZE_NORM = os.environ.get("FREEZE_NORM", "1") == "1"
 MARGIN = float(os.environ.get("ABORT_MARGIN", "0.05"))
 PATIENCE = int(os.environ.get("ABORT_PATIENCE", "2"))
 ERR_WEIGHT = float(os.environ.get("ERR_WEIGHT", "1.0"))
+ANCHOR_COEF = float(os.environ.get("ANCHOR_COEF", "0"))
+
+
+def anchor_kl(anchor, batch_td):
+    """KL(anchor || current) per sample for Gaussians with the current std, mean over the batch.
+
+    `batch_td` is the minibatch after the current actor's forward (has mean_action and action_std)."""
+    import torch
+
+    with torch.no_grad():
+        ref = anchor.forward_deployable(batch_td.select(*anchor.deployable_in_keys).clone())["mean_action"]
+    mu, std = batch_td["mean_action"], batch_td["action_std"].detach()
+    return (((mu - ref) ** 2) / (2 * std ** 2)).sum(dim=-1).mean()
 
 
 class SafeTrain:
@@ -43,6 +60,7 @@ class SafeTrain:
                       "start_score": None, "best_score": None, "evals": [], "stopped": None,
                       "recipe": os.environ.get("RECIPE")}
         self.bad = 0
+        self.anchor = None
 
     def _write(self):
         self.save_dir.mkdir(parents=True, exist_ok=True)
@@ -64,6 +82,14 @@ class SafeTrain:
                     n += 1
             print(f"[train_safe] normalization frozen in {n} modules", flush=True)
             self.state["frozen_normalizers"] = n
+        if ANCHOR_COEF > 0 and self.anchor is None:
+            import copy
+
+            self.anchor = copy.deepcopy(agent.actor_module).eval()
+            for prm in self.anchor.parameters():
+                prm.requires_grad_(False)
+            self.state["anchor_coef"] = ANCHOR_COEF
+            print(f"[train_safe] anchor: frozen copy of the starting actor, coefficient {ANCHOR_COEF}", flush=True)
         if WARMUP_EPOCHS > 0 and agent.current_epoch < WARMUP_EPOCHS:
             self.frozen_lrs = [g["lr"] for g in agent.actor_optimizer.param_groups]
             for g in agent.actor_optimizer.param_groups:
@@ -149,6 +175,20 @@ def main() -> None:
         return result
 
     BaseEvaluator.evaluate = evaluate
+    if ANCHOR_COEF > 0:
+        from protomotions.agents.ppo.agent import PPO
+
+        orig_extra = PPO.calculate_extra_actor_loss
+
+        def calculate_extra_actor_loss(self, batch_td):
+            loss, log = orig_extra(self, batch_td)
+            if safe.anchor is not None:
+                kl = anchor_kl(safe.anchor, batch_td)
+                loss = loss + ANCHOR_COEF * kl
+                log = {**log, "actor/anchor_kl": kl.detach()}
+            return loss, log
+
+        PPO.calculate_extra_actor_loss = calculate_extra_actor_loss
     orig_call = lightning.fabric.Fabric.call
 
     def call(self, hook_name, *args, **kwargs):

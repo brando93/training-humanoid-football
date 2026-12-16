@@ -182,3 +182,14 @@ Format of each entry:
   10 + 1 cm. Skills just over the limit are listed in the report ("not counted as lost") and the checklist still
   shows them without "does it" until they are back under 10 cm.
 - **Metric:** fewer runs rejected for losses within the margin; measurement time +10-20 min, $0.
+
+## 2026-12-15 — Anchor to the approved model (stop forgetting)
+- **Problem:** runs lose skills they already had while improving others (2026-12-14-0622 lost `con_carrera`;
+  2026-12-10-0615 lost `levantarse`). All skills share the same weights, and PPO drifts on clips it is not focused on.
+- **Change:** `training/train_safe.py` keeps a frozen copy of the starting actor and adds
+  `ANCHOR_COEF * KL(approved || current)` to the actor loss on every minibatch (logged as `actor/anchor_kl`).
+  Off unless the recipe sets it. New recipe `base_anchor` (base rates + `ANCHOR_COEF: 1.0`) goes first in the rotation.
+- **Checked:** CPU unit check of the KL (0 with equal weights; matches the closed form after a shift; no gradient into
+  the anchor). `ANCHOR_COEF=1.0 make preflight` passed ($0, MuJoCo CPU): anchor_kl 0 while the actor is frozen, then
+  0.03-0.07 after unfreezing; actor KL 4.7e-10, normalization unchanged.
+- **Metric:** fewer lost "does it" skills per run and fewer automatic rejections, at the same cost per run (~$0.81).
