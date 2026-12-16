@@ -207,3 +207,9 @@ Format of each entry:
   recipe in the rotation. No infra change: the cost guard already caps GPU at $3/day and blocks launches at a $45 bill.
 - **Checked:** gate script run locally against today's real state: 1 run launched today, no PR yet -> waits.
 - **Metric:** runs per week and checklist progress per week, with the month closing under $45 (expected ~$42).
+
+## 2026-12-16 — Second daily run: match PRs by run id
+- **Problem:** the gate counted run PRs by creation date. PR 42 (run 2026-12-15-1237) was opened today, so today's
+  run 2026-12-16-0743, still waiting to be measured, looked finished and a second run could start before its review.
+- **Change:** `daily-train.yml` counts only PRs whose branch is `run/<today UTC>-*`. Checked against GitHub: today 0
+  (waits for 2026-12-16-0743); 2026-12-15 gives 1.
