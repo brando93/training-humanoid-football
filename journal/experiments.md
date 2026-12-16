@@ -193,3 +193,10 @@ Format of each entry:
   the anchor). `ANCHOR_COEF=1.0 make preflight` passed ($0, MuJoCo CPU): anchor_kl 0 while the actor is frozen, then
   0.03-0.07 after unfreezing; actor KL 4.7e-10, normalization unchanged.
 - **Metric:** fewer lost "does it" skills per run and fewer automatic rejections, at the same cost per run (~$0.81).
+
+## 2026-12-16 — Market scan: SuperVisualMimic
+- **Reviewed:** SuperVisualMimic (Apache-2.0, Unitree G1 parkour, teacher tracker + perception student sharing one
+  motor decoder, trained in MuJoCo Warp). No weights, no sim-to-real yet.
+- **Decision:** nothing changes in training now. Noted in `docs/efficiency_and_market_plan.md` as the recipe for the
+  ball stage: the SOMA tracker as teacher, a ball-aware student on the same motor decoder.
+- **Cost:** $0 (reading only).
