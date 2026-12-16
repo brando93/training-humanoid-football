@@ -207,3 +207,10 @@ Format of each entry:
   recipe in the rotation. No infra change: the cost guard already caps GPU at $3/day and blocks launches at a $45 bill.
 - **Checked:** gate script run locally against today's real state: 1 run launched today, no PR yet -> waits.
 - **Metric:** runs per week and checklist progress per week, with the month closing under $45 (expected ~$42).
+
+## 2026-12-16 — Market scan: commercial football mocap
+- **Question:** can we buy football mocap instead of recording our own?
+- **Finding:** football packs exist (Unity, Reallusion, MoCap Online, Fab), but their licenses forbid ML training or need a
+  separate permit. Rokoko and Uthana license data for training only by agreement, with no public price.
+- **Decision:** own recordings stay the main path for missing clips; a sales inquiry is Brandon's call. Noted in
+  `docs/efficiency_and_market_plan.md`. Cost $0.
