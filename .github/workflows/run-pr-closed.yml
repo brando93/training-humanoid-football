@@ -1,0 +1,22 @@
+# When Brandon closes a run PR without merging (rejects it), start the next run at once instead of waiting for the
+# hourly cron. Merged PRs are handled by promote-run (it must promote the model first). Auto-rejected PRs are closed
+# by run-pr itself, which starts the next run directly (GITHUB_TOKEN actions do not fire this event).
+# pull_request_target runs in main's context and checks out nothing from the PR.
+name: run-pr-closed
+
+on:
+  pull_request_target:
+    types: [closed]
+
+permissions:
+  actions: write
+
+jobs:
+  next-run:
+    if: github.event.pull_request.merged == false && startsWith(github.event.pull_request.head.ref, 'run/') && !endsWith(github.event.pull_request.head.ref, '-base')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: gh workflow run daily-train.yml --ref main --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

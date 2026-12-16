@@ -213,3 +213,19 @@ Format of each entry:
   run 2026-12-16-0743, still waiting to be measured, looked finished and a second run could start before its review.
 - **Change:** `daily-train.yml` counts only PRs whose branch is `run/<today UTC>-*`. Checked against GitHub: today 0
   (waits for 2026-12-16-0743); 2026-12-15 gives 1.
+
+## 2026-12-16 — Chain the loop instead of waiting for crons
+- **Problem:** GitHub delays scheduled workflows by hours. Run 2026-12-16-0743 trained at 08:44 UTC and nothing
+  measured it for ~7 h (hourly measure-run cron did not fire); the 23:47 watchdog fired at 10:20 the next day.
+- **Change:** each step now starts the next one directly (`workflow_dispatch` with the workflow's own token):
+  - `daily-train` launch -> new `await-trained` job polls S3 every 2 min (up to 150 min, credentials renewed hourly)
+    and starts `measure-run` as soon as `TRAINED` appears; it goes red (email) if nothing is trained.
+  - `measure-run` -> `run-pr` (already existed).
+  - `run-pr` auto-reject -> `daily-train` (next recipe at once).
+  - Merged run PR -> `promote-run` promotes the model, then starts `daily-train`.
+  - Run PR closed by Brandon -> new `run-pr-closed` starts `daily-train`.
+  The crons stay as a fallback. `daily-train`'s gate (2 per day, wait for review, cost guard) still decides every
+  launch; its daily count now includes launches whose workflow later went red.
+- **Checked:** YAML parses; `scripts/ci/await-trained.sh` run locally against real S3 with a fake `gh`: finds
+  2026-12-16-0743 and would start measure-run.
+- **Metric:** time from TRAINED to PR under ~2.5 h (measurement time), and from review to next launch under ~5 min.

@@ -13,12 +13,20 @@ on:
     # Every hour: GitHub delays scheduled workflows by hours, and a second run should start soon after the first
     # one is reviewed. When the gate says no, the job ends in seconds (GitHub API only, no AWS).
     - cron: "7 * * * *"
+  # Also dispatched right after a review (promote-run, run-pr on auto-reject, run-pr-closed), so the next run does
+  # not wait for a delayed cron. The gate below decides either way.
   workflow_dispatch:
+    inputs:
+      force:
+        description: "Skip the runs-per-day limit (manual use only; the cost guard still applies)"
+        type: boolean
+        default: false
 
 permissions:
   id-token: write
   contents: read
   pull-requests: read
+  actions: write # to start measure-run as soon as the run is trained
 
 concurrency:
   group: daily-train
@@ -38,15 +46,15 @@ jobs:
         id: gate
         run: |
           today=$(date -u +%F)
-          # Successful runs of this workflow today that actually launched (the job summary is not queryable, so count
-          # successful runs whose "Launch run" step ran, i.e. was not skipped).
+          # Runs of this workflow today that actually launched, whatever their final state (the summary is not queryable, so count
+          # runs whose "Launch run" step succeeded, i.e. was not skipped).
           launched=0
-          for rid in $(gh run list --workflow daily-train.yml --status success --created ">=$today" --json databaseId --jq '.[].databaseId'); do
+          for rid in $(gh run list --workflow daily-train.yml --created ">=$today" --json databaseId --jq '.[].databaseId'); do
             gh run view "$rid" --json jobs --jq '.jobs[].steps[] | select(.name=="Launch run") | .conclusion' | grep -qx success \
               && launched=$((launched + 1))
           done
           echo "Runs launched today: $launched (max $MAX_RUNS_PER_DAY)"
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "$launched" -ge "$MAX_RUNS_PER_DAY" ]; then
+          if [ "${{ inputs.force }}" != "true" ] && [ "$launched" -ge "$MAX_RUNS_PER_DAY" ]; then
             echo "Already $launched run(s) today: not launching another." >> "$GITHUB_STEP_SUMMARY"
             echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
@@ -78,3 +86,48 @@ jobs:
           # g6.xlarge first (2026-11-25): same L4 and speed (~11 s/epoch) as g6.2xlarge, spot ~20% cheaper.
           id=$(scripts/launch-trainer.sh g6.xlarge --run || scripts/launch-trainer.sh g6.2xlarge --run || scripts/launch-trainer.sh g4dn.2xlarge --run)
           echo "Run launched: $id" | tee -a "$GITHUB_STEP_SUMMARY"
+    outputs:
+      launched: ${{ steps.gate.outputs.skip != 'true' }}
+
+  # Waits for the GPU to finish (TRAINED marker in S3) and starts measure-run at once, instead of waiting for its
+  # hourly cron (GitHub delayed it ~7 h on 2026-12-16). Free: public repo runner, S3 listing every 2 min.
+  # The humanoid-gha-runs role allows 1 h sessions, so credentials are renewed before each 50-min window.
+  # Goes red (email) if nothing is trained within 150 min: the forced shutdown is at 90 min, so something broke.
+  await-trained:
+    needs: launch
+    if: needs.launch.outputs.launched == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUCKET: humanoid-artifacts-611606529792
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: true
+        with:
+          role-to-assume: arn:aws:iam::611606529792:role/humanoid-gha-runs
+          aws-region: us-east-1
+      - id: w1
+        if: true
+        run: scripts/ci/await-trained.sh 25
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.w1.outputs.found != '1'
+        with:
+          role-to-assume: arn:aws:iam::611606529792:role/humanoid-gha-runs
+          aws-region: us-east-1
+      - id: w2
+        if: steps.w1.outputs.found != '1'
+        run: scripts/ci/await-trained.sh 25
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.w1.outputs.found != '1' && steps.w2.outputs.found != '1'
+        with:
+          role-to-assume: arn:aws:iam::611606529792:role/humanoid-gha-runs
+          aws-region: us-east-1
+      - id: w3
+        if: steps.w1.outputs.found != '1' && steps.w2.outputs.found != '1'
+        run: scripts/ci/await-trained.sh 25
+      - if: steps.w1.outputs.found != '1' && steps.w2.outputs.found != '1' && steps.w3.outputs.found != '1'
+        run: |
+          echo "::error::No trained run within 150 min of the launch (forced shutdown is at 90). Check the instance and the cost guard ledger."
+          exit 1
