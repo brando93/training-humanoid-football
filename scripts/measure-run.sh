@@ -2,7 +2,7 @@
 # Measures and records an already-trained run, off the GPU ($0): the GPU only trains (scripts/remote/train-3b.sh leaves
 # reports/runs/<id>/TRAINED and shuts down). Runs in GitHub Actions (measure-run.yml) or on the Mac as a fallback.
 #  1. Downloads the candidate and the model it is compared with (the approved one it started from, or the NVIDIA tracker).
-#  2. Measures ×5 per clip in MuJoCo, records side-by-side clips (approved | new) and builds the report.
+#  2. Measures ×5 per clip in MuJoCo (×10 for borderline skills, retarget/remeasure_borderline.py), records side-by-side clips (approved | new) and builds the report.
 #  3. Uploads report and clips to S3 and marks DONE; run-pr.yml opens the PR.
 # Usage: scripts/measure-run.sh [RUN_ID]   (no RUN_ID: the latest run with TRAINED and without DONE)
 #        scripts/measure-run.sh 2026-12-06-base   -> baseline measurement of the approved model (no training)
@@ -81,6 +81,8 @@ export CHECKPOINT="$D/inference_last.ckpt"
 t0=$(date +%s)
 echo "== [1/3] measuring ×5 per clip $(date +%T)"
 REPEATS=5 WORKERS="${WORKERS:-10}" "$PY" retarget/eval_repeat.py "repeat_$RUN_ID"
+echo "== [1b/3] second measurement of borderline skills $(date +%T)"
+REPEATS=5 WORKERS="${WORKERS:-10}" "$PY" retarget/remeasure_borderline.py "data/cmu_motions/repeat_$RUN_ID.json" "$D/prev_eval.json"
 echo "== [2/3] comparison clips $(date +%T)"
 MEDIA="$D/media"; rm -rf "$MEDIA"
 WORKERS="${WORKERS:-8}" "$PY" retarget/make_run_report.py --eval "data/cmu_motions/repeat_$RUN_ID.json" --run-id "$RUN_ID" \
