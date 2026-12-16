@@ -66,16 +66,21 @@ s3 sync "s3://$BUCKET/data/cmu_motions/" "$REPO/data/cmu_motions/"
 approved_id=$(aws s3 cp "s3://$BUCKET/checkpoints/3b/approved.json" - 2>/dev/null \
   | python -c "import json,sys;print(json.load(sys.stdin)['run_id'])" 2>/dev/null || echo nvidia)
 RKEY="$approved_id|$TRAIN_SET"
-tried=0
+# A recipe not yet tried with this combination goes first, in file order; once all were tried, it rotates by count.
+# (2026-12-16: inserting base_anchor at the top shifted the plain count, and lr_25x_lower_long_critic ran twice.)
+tried=0 tried_names=""
 for id in $(aws s3 ls "s3://$BUCKET/reports/runs/" | awk '/PRE/ {print $2}' | tr -d /); do
   r=$(aws s3 cp "s3://$BUCKET/reports/runs/$id/RECIPE" - 2>/dev/null) || continue
-  [[ "${r#*|}" == "$RKEY" ]] && tried=$((tried + 1))
+  [[ "${r#*|}" == "$RKEY" ]] && { tried=$((tried + 1)); tried_names="$tried_names ${r%%|*}"; }
 done
 keep_min="$TRAIN_MIN" keep_warm="${WARMUP_EPOCHS:-}"
-eval "$(python - "$REPO/configs/recipes.yaml" "$tried" "${RECIPE:-}" <<'PYEOF'
+eval "$(python - "$REPO/configs/recipes.yaml" "$tried" "${RECIPE:-}" "$tried_names" <<'PYEOF'
 import shlex, sys, yaml
 rs = yaml.safe_load(open(sys.argv[1]))["recipes"]
-pick = next((r for r in rs if r["name"] == sys.argv[3]), None) or rs[int(sys.argv[2]) % len(rs)]
+done = set(sys.argv[4].split())
+pick = (next((r for r in rs if r["name"] == sys.argv[3]), None)
+        or next((r for r in rs if r["name"] not in done), None)
+        or rs[int(sys.argv[2]) % len(rs)])
 for k, v in pick.items():
     print(f"export {'RECIPE' if k == 'name' else k}={shlex.quote(str(v))}")
 PYEOF

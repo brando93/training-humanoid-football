@@ -207,3 +207,11 @@ Format of each entry:
   recipe in the rotation. No infra change: the cost guard already caps GPU at $3/day and blocks launches at a $45 bill.
 - **Checked:** gate script run locally against today's real state: 1 run launched today, no PR yet -> waits.
 - **Metric:** runs per week and checklist progress per week, with the month closing under $45 (expected ~$42).
+
+## 2026-12-16 — Recipe rotation: untried recipes first
+- **Problem:** run 2026-12-16-0743 repeated `lr_25x_lower_long_critic` (already rejected in 2026-12-15-1237) instead of
+  the new `base_anchor`. The rotation used `tried % len`; adding `base_anchor` at the top shifted the count (3 % 4 = 3).
+- **Change:** `scripts/remote/train-3b.sh` picks the first recipe not yet tried with the same model and clip set, in
+  file order; once all were tried it rotates by count as before. Checked offline against the real markers: the next run
+  takes `base_anchor`.
+- **Cost of the bug:** one repeated run (~$0.96).
