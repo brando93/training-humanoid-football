@@ -213,3 +213,11 @@ Format of each entry:
   run 2026-12-16-0743, still waiting to be measured, looked finished and a second run could start before its review.
 - **Change:** `daily-train.yml` counts only PRs whose branch is `run/<today UTC>-*`. Checked against GitHub: today 0
   (waits for 2026-12-16-0743); 2026-12-15 gives 1.
+
+## 2026-12-16 — Recipe rotation: untried recipes first
+- **Problem:** run 2026-12-16-0743 repeated `lr_25x_lower_long_critic` (already rejected in 2026-12-15-1237) instead of
+  the new `base_anchor`. The rotation used `tried % len`; adding `base_anchor` at the top shifted the count (3 % 4 = 3).
+- **Change:** `scripts/remote/train-3b.sh` picks the first recipe not yet tried with the same model and clip set, in
+  file order; once all were tried it rotates by count as before. Checked offline against the real markers: the next run
+  takes `base_anchor`.
+- **Cost of the bug:** one repeated run (~$0.96).
