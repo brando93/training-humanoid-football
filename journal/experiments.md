@@ -208,6 +208,12 @@ Format of each entry:
 - **Checked:** gate script run locally against today's real state: 1 run launched today, no PR yet -> waits.
 - **Metric:** runs per week and checklist progress per week, with the month closing under $45 (expected ~$42).
 
+## 2026-12-16 — Second daily run: match PRs by run id
+- **Problem:** the gate counted run PRs by creation date. PR 42 (run 2026-12-15-1237) was opened today, so today's
+  run 2026-12-16-0743, still waiting to be measured, looked finished and a second run could start before its review.
+- **Change:** `daily-train.yml` counts only PRs whose branch is `run/<today UTC>-*`. Checked against GitHub: today 0
+  (waits for 2026-12-16-0743); 2026-12-15 gives 1.
+
 ## 2026-12-16 — Recipe rotation: untried recipes first
 - **Problem:** run 2026-12-16-0743 repeated `lr_25x_lower_long_critic` (already rejected in 2026-12-15-1237) instead of
   the new `base_anchor`. The rotation used `tried % len`; adding `base_anchor` at the top shifted the count (3 % 4 = 3).
