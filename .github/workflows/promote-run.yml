@@ -10,6 +10,7 @@ on:
 permissions:
   id-token: write
   contents: read
+  actions: write # the next run starts right after the promotion, from the new approved model
 
 concurrency:
   group: promote-run
@@ -47,3 +48,5 @@ jobs:
           printf '{"run_id": "%s", "commit": "%s", "date": "%s"}\n' "$last" "${{ github.sha }}" "$(date -u +%FT%TZ)" \
             | aws s3 cp - "s3://$BUCKET/checkpoints/3b/approved.json"
           echo "Approved model: $last" | tee -a "$GITHUB_STEP_SUMMARY"
+          GH_TOKEN="${{ github.token }}" gh workflow run daily-train.yml --ref main --repo "${{ github.repository }}" \
+            || echo "::warning::could not start daily-train"

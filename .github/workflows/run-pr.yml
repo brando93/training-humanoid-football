@@ -12,6 +12,7 @@ permissions:
   id-token: write
   contents: write
   pull-requests: write
+  actions: write # an auto-rejected run starts the next one at once (daily-train's gate decides)
 
 concurrency:
   group: run-pr
@@ -86,6 +87,7 @@ jobs:
               rejected*|rechazada*)
                 url=$(gh pr create --base main --head "run/$id" --title "⛔ Run $id: automatically rejected" --body-file /tmp/body.md)
                 gh pr close "$url" --comment "Automatically rejected ($verdict). Kept as a record; no review needed."
+                gh workflow run daily-train.yml --ref main || echo "::warning::could not start daily-train"
                 ;;
               *)
                 gh pr create --base main --head "run/$id" --title "Run $id: review" --body-file /tmp/body.md
