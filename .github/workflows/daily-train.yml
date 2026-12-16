@@ -2,13 +2,17 @@
 # measure-run.yml then measures it and run-pr.yml opens the PR for Brandon's review.
 # Does not launch while a run PR awaits review: the loop moves at the pace of reviews and never overspends.
 # Baseline measurement PRs (run/*-base) do not block: they carry no new model.
-# Safeguards: launch template (forced shutdown at 90 min) + cost guard (Lambda) + lock in the launcher.
+# Safeguards: launch template (forced shutdown at 90 min) + cost guard (Lambda: $3/day GPU cap, stops at a $45 bill)
+# + lock in the launcher (one instance at a time).
+# Up to MAX_RUNS_PER_DAY runs per UTC day (2026-12-16): a second run launches only after the first one has its PR
+# and that PR was reviewed. Each run takes the next recipe in configs/recipes.yaml.
 name: daily-train
 
 on:
   schedule:
-    - cron: "7 16 * * *" # 10:07 in Costa Rica (UTC-6)
-    - cron: "7 20 * * *" # second attempt if there was no spot capacity at 16:07 (no-op if it already launched)
+    # Every hour: GitHub delays scheduled workflows by hours, and a second run should start soon after the first
+    # one is reviewed. When the gate says no, the job ends in seconds (GitHub API only, no AWS).
+    - cron: "7 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -26,15 +30,31 @@ jobs:
     timeout-minutes: 10
     env:
       GH_TOKEN: ${{ github.token }}
+      MAX_RUNS_PER_DAY: 2
     steps:
       - uses: actions/checkout@v4
 
-      - name: Is a run awaiting review, or did one already launch today?
+      - name: Is a run awaiting review or still in flight, or were today's runs already launched?
         id: gate
         run: |
-          launched=$(gh run list --workflow daily-train.yml --status success --created ">=$(date -u +%F)" --json databaseId --jq length)
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "$launched" != "0" ]; then
-            echo "There was already a successful attempt today: not launching another." >> "$GITHUB_STEP_SUMMARY"
+          today=$(date -u +%F)
+          # Successful runs of this workflow today that actually launched (the job summary is not queryable, so count
+          # successful runs whose "Launch run" step ran, i.e. was not skipped).
+          launched=0
+          for rid in $(gh run list --workflow daily-train.yml --status success --created ">=$today" --json databaseId --jq '.[].databaseId'); do
+            gh run view "$rid" --json jobs --jq '.jobs[].steps[] | select(.name=="Launch run") | .conclusion' | grep -qx success \
+              && launched=$((launched + 1))
+          done
+          echo "Runs launched today: $launched (max $MAX_RUNS_PER_DAY)"
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$launched" -ge "$MAX_RUNS_PER_DAY" ]; then
+            echo "Already $launched run(s) today: not launching another." >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # A run launched today with no PR yet is still training or being measured: wait for it.
+          prs=$(gh pr list --state all --search "created:>=$today" --json headRefName \
+            --jq '[.[] | select((.headRefName | startswith("run/")) and (.headRefName | endswith("-base") | not))] | length')
+          if [ "$launched" -gt "$prs" ]; then
+            echo "Today's run is still training or being measured (launched $launched, PRs $prs): waiting." >> "$GITHUB_STEP_SUMMARY"
             echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           pending=$(gh pr list --state open --json headRefName --jq '[.[] | select((.headRefName | startswith("run/")) and (.headRefName | endswith("-base") | not))] | length')

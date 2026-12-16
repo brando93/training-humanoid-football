@@ -198,3 +198,12 @@ Format of each entry:
 - **Decision (Brandon):** one player first; then duplicate the same player for 1 vs 1; then train real physical
   contact; then 2 vs 2, and grow step by step.
 - **Change:** new "Scaling roadmap" section in `docs/plan.md`; phase 9 points to it. Docs only, $0.
+
+## 2026-12-16 — Up to 2 runs per day
+- **Data:** December bill $12.93 on day 16, forecast ~$30 (GPU $10.08, EC2-Other $2.47, rest < $0.40). One run
+  per day leaves ~$15-20 unused under the $50 cap.
+- **Change:** `daily-train.yml` checks every hour and allows up to `MAX_RUNS_PER_DAY: 2` per UTC day. A second run
+  launches only when the first one already has its PR and no run PR is open (reviewed). Each run takes the next
+  recipe in the rotation. No infra change: the cost guard already caps GPU at $3/day and blocks launches at a $45 bill.
+- **Checked:** gate script run locally against today's real state: 1 run launched today, no PR yet -> waits.
+- **Metric:** runs per week and checklist progress per week, with the month closing under $45 (expected ~$42).
