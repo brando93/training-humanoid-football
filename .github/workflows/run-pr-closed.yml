@@ -1,11 +1,12 @@
 # When Brandon closes a run PR without merging (rejects it), start the next run at once instead of waiting for the
 # hourly cron. Merged PRs are handled by promote-run (it must promote the model first). Auto-rejected PRs are closed
 # by run-pr itself, which starts the next run directly (GITHUB_TOKEN actions do not fire this event).
-# pull_request_target runs in main's context and checks out nothing from the PR.
+# Uses pull_request (not pull_request_target, which GitHub blocks by default on public repos). Run PRs come from
+# branches of this repo; PRs from forks get a read-only token and cannot start anything. Nothing is checked out.
 name: run-pr-closed
 
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
 
 permissions:

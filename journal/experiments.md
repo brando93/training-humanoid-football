@@ -237,3 +237,9 @@ Format of each entry:
 - **Checked:** YAML parses; `scripts/ci/await-trained.sh` run locally against real S3 with a fake `gh`: finds
   2026-12-16-0743 and would start measure-run.
 - **Metric:** time from TRAINED to PR under ~2.5 h (measurement time), and from review to next launch under ~5 min.
+
+## 2026-12-16 — run-pr-closed: use `pull_request`
+- **Problem:** the new `run-pr-closed` workflow failed to start (startup_failure on PR 46): GitHub blocks
+  `pull_request_target` on public repositories by default.
+- **Change:** trigger on `pull_request` closed instead. Run PRs come from branches of this repo, so the token can
+  dispatch `daily-train`; fork PRs get a read-only token. The workflow checks out nothing. No Actions policy changed.
