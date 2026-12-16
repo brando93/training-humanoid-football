@@ -89,7 +89,21 @@ Gamepad → Game controller (UE C++)
 | 6. Unreal runtime | MuJoCo plugin in UE5, ONNX policies via NNE | Player + ball controlled live at ≥ 60 fps | Mac | |
 | 7. Realism and vertical slice | Own clips, style polish, MetaHuman, pitch, gamepad | Playable 2-minute match | Mac + AWS | |
 | 8. Polish and packaging | Performance, build, trailer | Build on another machine | Mac | |
-| 9. Future | Commercial licenses, more players, goalkeeper | Separate project | — | |
+| 9. Future | Commercial licenses, more players (see the scaling roadmap below), goalkeeper | Separate project | — | |
+
+### Scaling roadmap: from one player to a team (Brandon, 2026-12-16)
+Start small and grow one step at a time. Each step must be mastered, measured in MuJoCo, before the next one.
+
+| Step | Content | Key idea |
+|---|---|---|
+| 1. One player | The phases above, up to a playable player with the ball | Where we are now |
+| 2. 1 vs 1 | Duplicate the same trained player as the opponent | No new model: both players run the same policy and each sees the other as part of the game |
+| 3. Physical contact | Train real collisions: duels for the ball, shoulder pushes, falls from contact | Contacts come from physics, not animations; this is the realism edge over current games |
+| 4. 2 vs 2 | Add a teammate on each side | Passing and positioning between teammates |
+| 5. And so on | Grow the team size step by step | Real-time cost per player is measured at each step |
+
+The perception recipe noted in `docs/efficiency_and_market_plan.md` (SuperVisualMimic: a student that sees the ball
+and the opponent on top of the same motor decoder) is the expected way to add opponents without retraining motion.
 
 ### Basic footballer skills (Phase 3)
 

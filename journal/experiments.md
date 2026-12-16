@@ -193,3 +193,8 @@ Format of each entry:
   the anchor). `ANCHOR_COEF=1.0 make preflight` passed ($0, MuJoCo CPU): anchor_kl 0 while the actor is frozen, then
   0.03-0.07 after unfreezing; actor KL 4.7e-10, normalization unchanged.
 - **Metric:** fewer lost "does it" skills per run and fewer automatic rejections, at the same cost per run (~$0.81).
+
+## 2026-12-16 — Scaling roadmap to more players
+- **Decision (Brandon):** one player first; then duplicate the same player for 1 vs 1; then train real physical
+  contact; then 2 vs 2, and grow step by step.
+- **Change:** new "Scaling roadmap" section in `docs/plan.md`; phase 9 points to it. Docs only, $0.
