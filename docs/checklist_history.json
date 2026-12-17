@@ -33,11 +33,11 @@
   "sprint": {},
   "trote_a_carrera": {
     "check_first": "2026-12-11",
-    "check_lost": "2026-12-16"
+    "check_lost": "2026-12-17"
   },
   "correr_parar_correr": {
     "check_first": "2026-12-11",
-    "check_lost": "2026-12-16"
+    "check_lost": "2026-12-17"
   },
   "corte_90_trote": {
     "check_first": "2026-11-23"
@@ -51,7 +51,7 @@
   },
   "salto_con_carrera": {
     "check_first": "2026-12-12",
-    "check_lost": "2026-12-16"
+    "check_lost": "2026-12-17"
   },
   "saltos_un_pie": {
     "check_first": "2026-11-23"
@@ -59,7 +59,7 @@
   "cabecear_salto": {},
   "gesto_patada": {
     "check_first": "2026-11-23",
-    "check_lost": "2026-12-16"
+    "check_lost": "2026-12-17"
   },
   "F": {},
   "B0": {},
