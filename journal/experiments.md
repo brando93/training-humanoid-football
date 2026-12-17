@@ -278,3 +278,14 @@ Format of each entry:
   - Every fall is at the end of a run or jog: the model was trained on clips from their own start, never on
     transitions between skills. That is milestone M3's job (transitions in training).
 - **Checked:** the viewer opens with mjpython on the Mac and lists the keys.
+
+## 2026-12-17 — Pivot: realistic movement in Unreal Engine (plan v5)
+- **Why:** Brandon asked why we train a physics body from scratch when Unreal already ships characters that
+  run, jump and kick. After the demo and the endurance baseline (0 of 5 tests passed, unnatural motion), the
+  answer is that the from-scratch route is research-grade and far from his quality bar.
+- **Decision (Brandon):** humanoid only, movement physics only, football-focused, ball later if possible.
+  Build on UE 5.8 + Game Animation Sample (motion matching) + football packs, with a physics layer
+  (Physics Control / Physical Animation) for weight, inertia, shoves and recovery. Game AI is out of scope.
+- **Done:** `daily-train` workflow disabled (no more GPU runs); `docs/plan.md` rewritten as v5 with
+  milestones U0–U5; v4 kept below it as reference.
+- **Next:** U0, installing UE 5.8 and the Game Animation Sample on the Mac, in a new private repo.
