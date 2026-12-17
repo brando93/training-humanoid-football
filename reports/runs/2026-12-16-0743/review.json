@@ -1,0 +1,178 @@
+{
+ "run_id": "2026-12-16-0743",
+ "pr": 48,
+ "reviewer": "brando93",
+ "date": "2026-12-17",
+ "url": "https://github.com/brando93/training-humanoid-football/pull/48#issuecomment-7797315105",
+ "naturalness": {
+  "de_pie": 4,
+  "un_pie": 5,
+  "agacharse": 4,
+  "caminar": 4,
+  "caminar_atras": 5,
+  "caminar_lateral": 5,
+  "girar_en_sitio": 4,
+  "caminar_girando": 4,
+  "trotar": 4,
+  "correr": 3,
+  "arrancar": 5,
+  "frenar": 5,
+  "saltar_dos_pies": 5,
+  "levantarse": 4,
+  "caer_seguro": 3,
+  "trote_a_carrera": 3,
+  "correr_parar_correr": 3,
+  "corte_90_trote": 5,
+  "corte_90_carrera": 3,
+  "giro_corriendo": 5,
+  "lateral_corriendo": 5,
+  "salto_con_carrera": 3,
+  "saltos_un_pie": 5,
+  "cabecear_salto": 3,
+  "gesto_patada": 3
+ },
+ "detail": {
+  "de_pie": {
+   "score": 4,
+   "vs_previous": "same",
+   "defects": []
+  },
+  "un_pie": {
+   "score": 5,
+   "vs_previous": "same",
+   "defects": []
+  },
+  "agacharse": {
+   "score": 4,
+   "vs_previous": "same",
+   "defects": []
+  },
+  "caminar": {
+   "score": 4,
+   "vs_previous": "same",
+   "defects": []
+  },
+  "caminar_atras": {
+   "score": 5,
+   "vs_previous": "same",
+   "defects": []
+  },
+  "caminar_lateral": {
+   "score": 5,
+   "vs_previous": "same",
+   "defects": []
+  },
+  "girar_en_sitio": {
+   "score": 4,
+   "vs_previous": "same",
+   "defects": []
+  },
+  "caminar_girando": {
+   "score": 4,
+   "vs_previous": "same",
+   "defects": []
+  },
+  "trotar": {
+   "score": 4,
+   "vs_previous": "same",
+   "defects": []
+  },
+  "correr": {
+   "score": 3,
+   "vs_previous": "same",
+   "defects": [
+    "odd_arms"
+   ]
+  },
+  "arrancar": {
+   "score": 5,
+   "vs_previous": "same",
+   "defects": []
+  },
+  "frenar": {
+   "score": 5,
+   "vs_previous": "same",
+   "defects": []
+  },
+  "saltar_dos_pies": {
+   "score": 5,
+   "vs_previous": "same",
+   "defects": []
+  },
+  "levantarse": {
+   "score": 4,
+   "vs_previous": "same",
+   "defects": []
+  },
+  "caer_seguro": {
+   "score": 3,
+   "vs_previous": "same",
+   "defects": [
+    "fails"
+   ]
+  },
+  "trote_a_carrera": {
+   "score": 3,
+   "vs_previous": "same",
+   "defects": [
+    "odd_arms"
+   ]
+  },
+  "correr_parar_correr": {
+   "score": 3,
+   "vs_previous": "same",
+   "defects": [
+    "odd_arms"
+   ]
+  },
+  "corte_90_trote": {
+   "score": 5,
+   "vs_previous": "same",
+   "defects": []
+  },
+  "corte_90_carrera": {
+   "score": 3,
+   "vs_previous": "same",
+   "defects": [
+    "stiff"
+   ]
+  },
+  "giro_corriendo": {
+   "score": 5,
+   "vs_previous": "same",
+   "defects": []
+  },
+  "lateral_corriendo": {
+   "score": 5,
+   "vs_previous": "same",
+   "defects": []
+  },
+  "salto_con_carrera": {
+   "score": 3,
+   "vs_previous": "same",
+   "defects": [
+    "stiff"
+   ]
+  },
+  "saltos_un_pie": {
+   "score": 5,
+   "vs_previous": "same",
+   "defects": []
+  },
+  "cabecear_salto": {
+   "score": 3,
+   "vs_previous": "same",
+   "defects": [
+    "stiff"
+   ]
+  },
+  "gesto_patada": {
+   "score": 3,
+   "vs_previous": "same",
+   "defects": [
+    "stiff"
+   ]
+  }
+ },
+ "comments": "🤖 Review by Claude. Verdict: MERGE. New model looks identical to the approved one in all 28 sheets; internal eval 0.913 -> 0.920; no gains or losses."
+}
