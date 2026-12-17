@@ -59,8 +59,18 @@ jobs:
           done
           # Baseline measurement of the approved model: if the measured clip list or the approved model changed since
           # the last one, it is measured without training so the checklist shows what it can already do (max one per day).
-          need_since=$(printf '%s\n%s\n' "$(git log -1 --format=%cs -- configs/skills_cmu.yaml)" \
-            "$(aws s3 cp "s3://$BUCKET/checkpoints/3b/approved.json" - 2>/dev/null | jq -r '.date[0:10]')" | sort | tail -1)
+          # A model promoted from a run PR was already measured in that run (same clips): no second measurement,
+          # it only delayed the next run's measurement by ~2 h (2026-12-17).
+          clips_date=$(git log -1 --format=%cs -- configs/skills_cmu.yaml)
+          approved=$(aws s3 cp "s3://$BUCKET/checkpoints/3b/approved.json" - 2>/dev/null || true)
+          appr_run=$(echo "$approved" | jq -r '.run_id // empty' 2>/dev/null || true)
+          appr_date=$(echo "$approved" | jq -r '.date[0:10] // empty' 2>/dev/null || true)
+          if [ -n "$appr_run" ] && aws s3 ls "s3://$BUCKET/reports/runs/$appr_run/DONE" >/dev/null 2>&1 \
+            && ! [ "$clips_date" \> "${appr_run:0:10}" ]; then
+            echo "Approved model $appr_run was measured in its own run; no baseline needed for it."
+            appr_date=""
+          fi
+          need_since=$(printf '%s\n%s\n' "$clips_date" "$appr_date" | sort | tail -1)
           last_base=$(aws s3 ls "s3://$BUCKET/reports/runs/" | awk '/PRE/ {print $2}' | tr -d / | grep -- '-base$' | sort | tail -1)
           today="$(date -u +%F)-base"
           if [ -n "$need_since" ] && [ "${last_base:0:10}" \< "$need_since" ] && [ "$last_base" != "$today" ]; then

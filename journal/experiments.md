@@ -251,3 +251,13 @@ Format of each entry:
   Phase 3b now includes the interactive demo (M2).
 - **Checked on real state:** PR 48 merged 06:23 UTC → `daily-train` launched at 06:23 → `await-trained` started
   `measure-run` at 07:21 without waiting for a cron.
+
+## 2026-12-17 — No baseline re-measurement after promoting a run
+- **Problem:** after PR 48 was merged, `measure-run` spent ~2 h measuring a "baseline" of the newly approved model
+  (2026-12-17-base). That model had just been measured in its own run with the same clips, and the measurement
+  concurrency group made the next run (launched 06:23 UTC) wait behind it.
+- **Change:** `measure-run.yml` skips the baseline when the approved model comes from a run that has `DONE` and the
+  clip list has not changed since that run. A clip-list change still triggers a baseline, as before.
+- **Checked:** the date comparison on the real values (clips changed 2026-12-12, approved run 2026-12-16-0743 →
+  skip; a clip change on 2026-12-17 → baseline due).
+- **Metric:** time from TRAINED to run PR stays at the measurement time (~2–2.5 h) after a merge.
