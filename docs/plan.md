@@ -1,4 +1,50 @@
-# Project plan — v4 (2026-11-22)
+# Project plan — v5 (2026-12-17): realistic movement in Unreal Engine
+
+**Decision (Brandon, 2026-12-17):** build the player in **Unreal Engine 5** on top of what Unreal and its
+packs already provide, and spend all effort on **movement physics**: make the humanoid move like a real
+football player (and a real person in basic activities) as realistically as possible. Ball touches come next,
+if possible. **Out of scope for now:** game AI, teams, matches, menus, visuals beyond the body.
+
+Why the change: after a month of physics-based tracking (v4 below), the approved model fails all 5 endurance
+tests (`docs/endurance.md`) and looks unnatural. Unreal's Game Animation Sample already runs, stops, turns and
+jumps with commercial quality from 500+ motion-capture animations with motion matching. Commercial football
+games use captured animation plus physics layers, not a fully learned body. So we start from that base and
+add physical realism on top, measured at each step.
+
+### Stack
+- **UE 5.8** on Brandon's Mac (Apple Silicon), with the **Game Animation Sample** (free, Fab) as the base:
+  motion matching, stride/orientation warping, foot placement.
+- **Football animation packs** from Fab added to the motion-matching database (purchases are Brandon's decision).
+- **Physics layer:** Unreal's Physics Control / Physical Animation components drive a simulated body that
+  follows the animation (an "active ragdoll"), so weight, inertia, pushes and stumbles are physical. This is the
+  same idea as our tracker, but it starts from animation that already looks right.
+- Later, **own motion captures** (phone-based markerless capture of real people, recorded by us) to fill gaps.
+
+### Milestones (one at a time, Brandon approves each)
+| # | Milestone | What Brandon sees | Done when |
+|---|---|---|---|
+| U0 | Base running in Unreal | UE 5.8 + Game Animation Sample on the Mac: walk, jog, sprint, stop, turn, jump with a gamepad | Brandon has played it; baseline video and numbers recorded |
+| U1 | Realism measurements | Automatic report per change: foot sliding (cm), jerk, input response time, falls, stride vs real mocap | Report runs headless on the Mac with one command |
+| U2 | Football locomotion | Football posture jog, sprint, hard brake, 45/90/180° cuts, backpedal, side-steps, two-foot jump, header jump | Each move chains from any other; metrics within targets |
+| U3 | Physical body | Weight shifts, inertia on stops and cuts, shoves cause a stumble and recovery, real falls only from big hits | Never falls by itself; recovers from moderate shoves (endurance tests ported) |
+| U4 | Ball (if possible) | Physical ball; foot reaches it exactly: touches, dribble, pass, shot | Ball ladder B0–B5 below |
+| U5 | Own captures | Moves missing from the packs, captured by us | Each new capture improves a measured metric |
+
+### Process (kept from v4)
+One change per PR with a journal entry, automatic measurement before and after, Brandon judges each version by eye.
+Unreal assets (Epic, Fab) cannot be redistributed, so the Unreal project lives in a **new private repo**.
+Some steps happen in the Unreal editor and are done by Brandon following written instructions; scripting,
+C++ and measurement are done by Claude.
+
+### What is paused
+The physics-tracking pipeline (v4): `daily-train` is disabled since 2026-12-17, so no more GPU spend.
+Everything else (models in S3, measurements, endurance tests) is kept as reference; the endurance tests are the
+model for the U3 checks.
+
+---
+
+# Previous plan — v4 (paused 2026-12-17)
+
 
 **Priority (decided by Brandon on 2026-11-22):**
 1. **Functionality:** a humanoid that can play with the ball (dribble, control, pass, shoot)
