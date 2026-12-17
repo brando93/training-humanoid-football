@@ -329,6 +329,12 @@ def main() -> None:
                 "env.motion_manager.realign_motion_with_humanoid_on_each_step=True",
                 "env.motion_manager.init_start_prob=1.0",
                 "env.max_episode_length=1000000"]
+    if test:  # inference seeds nothing: without this, two identical test runs gave different falls (2026-12-17)
+        import random
+        import numpy as np
+        seed = int(os.environ.get("DEMO_SEED", "0"))
+        random.seed(seed); np.random.seed(seed); torch.manual_seed(seed)
+        torch.set_num_threads(1)  # same float reduction order whatever the machine or the number of parallel tests
     import runpy
     try:
         runpy.run_path("protomotions/inference_agent.py", run_name="__main__")
