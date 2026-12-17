@@ -94,6 +94,7 @@ def main() -> None:
     def on_key(self, keycode: int) -> None:
         ch = chr(keycode) if 33 <= keycode <= 126 else ""
         if ch in key_to_id:
+            print(f"[key {ch}] {labels[key_to_id[ch]]}", flush=True)  # shows in the terminal that the viewer got it
             g["queue"].append(key_to_id[ch])
         else:
             orig_on_key(self, keycode)
@@ -166,7 +167,7 @@ def main() -> None:
         if getattr(ml, "lrs", None) is not None:
             g["pristine"]["lrs"] = ml.lrs.clone()
         g["queue"].append(idle)  # start standing
-        print("\nDemo ready. Keys: " + " · ".join(f"{k} {SKILLS[k][0]}" for k in sorted(SKILLS)) + "\n", flush=True)
+        print("\nDemo ready. Click the 3D window first (keys typed in this terminal do nothing). Keys: " + " · ".join(f"{k} {SKILLS[k][0]}" for k in sorted(SKILLS)) + "\n", flush=True)
 
     mmm.MimicMotionManager.__init__ = init
 
