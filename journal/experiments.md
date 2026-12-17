@@ -244,6 +244,14 @@ Format of each entry:
 - **Change:** trigger on `pull_request` closed instead. Run PRs come from branches of this repo, so the token can
   dispatch `daily-train`; fork PRs get a read-only token. The workflow checks out nothing. No Actions policy changed.
 
+## 2026-12-17 — Roadmap step by step and daily automation in the plan
+- **Why (Brandon):** make the path to the goal and the daily automation explicit before starting the interactive demo.
+- **Change:** `docs/plan.md` gets "Roadmap: step by step" (milestones M1–M7 with what Brandon sees, done criterion,
+  estimate and status), "Daily automation" (the chained loop, who does what, safety) and an updated schedule.
+  Phase 3b now includes the interactive demo (M2).
+- **Checked on real state:** PR 48 merged 06:23 UTC → `daily-train` launched at 06:23 → `await-trained` started
+  `measure-run` at 07:21 without waiting for a cron.
+
 ## 2026-12-17 — No baseline re-measurement after promoting a run
 - **Problem:** after PR 48 was merged, `measure-run` spent ~2 h measuring a "baseline" of the newly approved model
   (2026-12-17-base). That model had just been measured in its own run with the same clips, and the measurement
