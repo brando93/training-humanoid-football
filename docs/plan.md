@@ -19,12 +19,21 @@ Estimates are ranges, recalibrated with real runs; reinforcement learning is unp
 | # | Milestone | What Brandon sees | How we know it is done | Estimate | Status |
 |---|---|---|---|---|---|
 | M1 | Body imitates human motion | GIFs in each run PR: the humanoid replays mocap clips with physics | Skills checklist, stages 1–2 (100% success, < 10 cm, natural ≥ 4/5) | Ongoing | 🟡 12 of 47 skills checked; improves with every run |
-| M2 | **Interactive demo on the Mac** | Open the simulator, press a key (walk, run, jump, kick…) and the humanoid does it live, chaining actions | Each key works from the current pose; failed transitions are listed | 1–2 weeks | ▶️ Started 2026-12-17 |
-| M3 | Real control: speed and direction | Drive it like a game with keyboard or gamepad: direction, speed, stop, turn, jump | Phase 3b: each command within tolerance in 90% of episodes | 4–8 weeks after M2 | |
+| M2 | **Interactive demo on the Mac** | Open the simulator, press a key (walk, run, jump, kick…) and the humanoid does it live, chaining actions | Each key works from the current pose; failed transitions are listed | 1–2 weeks | ✅ 2026-12-17 (`make demo`): keys work, but it looks robotic and falls by itself (run → stand, turn while running) |
+| M2b | **Endurance tests** (quality bar, below) | `docs/endurance.md`: jog/run 60 s, shoves while jogging, jump height, 5 min of random orders | Tests run in GitHub Actions, repeatable (two runs agree) | Days | ▶️ Started 2026-12-17 |
+| M3 | Real control: speed and direction, never falling by itself | Drive it like a game with keyboard or gamepad: direction, speed, stop, turn, jump; jogs and runs for minutes | Endurance tests all pass; each command within tolerance in 90% of episodes | 4–8 weeks after M2 | |
 | M4 | Robust | Any command at any time, smooth transitions, withstands pushes | Phase 3c: no falls under moderate pushes, gets up in < 3 s | ~3–4 months from now | |
 | M5 | The ball | Calibrated ball (Phase F), then B0–B9: touch, control, dribble, pass, shoot | Ball ladder metrics in MuJoCo | After M4 | |
 | M6 | Unreal | The same player and ball inside UE5, controlled live | Phase 6: ≥ 60 fps | After M5 | |
 | M7 | 1 vs 1 and physical contact | Two players; shielding and arm duels (scaling roadmap below) | Stage 4 of the checklist | After M6 | |
+
+**Quality bar (Brandon, 2026-12-17, after trying the demo):** low error on a short clip is not success. The humanoid
+must never fall by itself, jog and run continuously, jump high with two feet, and do a very wide set of basic and
+football skills, naturally and on demand. So M3 changes approach: from a clip imitator to a locomotion controller
+trained on goals (commanded speed and direction over long episodes, random shoves, varied starts, getting up), with
+the mocap clips only as a style prior. Measured by the endurance tests (`make endurance`, GitHub Actions `endurance`):
+jog 60 s, run 60 s, 100 shoves while jogging, two-footed jump ≥ 40 cm pelvis rise, 5 min of random orders, all
+with 0 falls.
 
 Motion data: public CMU mocap retargeted to the body (http://mocap.cs.cmu.edu). Later, if needed: own recordings,
 amateur footage with written consent, Creative Commons videos, licensed datasets. Ball skills are learned mostly

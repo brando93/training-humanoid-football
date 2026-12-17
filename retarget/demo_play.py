@@ -29,6 +29,11 @@ CKPT = Path(os.environ.get("CHECKPOINT", REPO / "data" / "approved" / "inference
 CLIPS = REPO / "data" / "cmu_motions"
 
 IDLE = ("Stand", "de_pie", "140_06")
+test = os.environ.get("DEMO_TEST")  # jog | run | push | jump | random (see retarget/endurance_eval.py)
+TEST_SECONDS = {"jog": 60, "run": 60, "push": 300, "jump": 45, "random": 300}
+PUSH_N = float(os.environ.get("PUSH_N", "300"))  # 300 N for 0.1 s = 30 N·s, a firm shove for a ~70 kg body
+import random as _random
+rng = _random.Random(int(os.environ.get("DEMO_SEED", "0")))
 SKILLS = {  # key -> (label, skill dir in data/cmu_motions, CMU trial); clips that pass in the run reports
     "1": ("Walk", "caminar", "35_01"),
     "2": ("Jog", "trotar", "35_18"),
@@ -108,11 +113,21 @@ def main() -> None:
         g["quat"] = self.data.qpos[3:7].copy()  # MuJoCo order: w, x, y, z
         g["dof"] = self.data.qpos[7:].copy()
         g["vel"] = self.data.qvel[0:3].copy()
+        g["z"] = float(self.data.qpos[2])
+        if test == "push":  # a 0.1 s shove on the pelvis every 3 s, random horizontal direction
+            k = g["steps"] % 90
+            if k == 0 and g["steps"] >= 90:
+                a = rng.uniform(0, 2 * math.pi)
+                g["push_dir"] = (math.cos(a), math.sin(a))
+                g["pushes"] = g.get("pushes", 0) + 1
+            self.data.xfrc_applied[1, :3] = ([PUSH_N * g["push_dir"][0], PUSH_N * g["push_dir"][1], 0.0]
+                                             if k < 3 and "push_dir" in g else [0.0, 0.0, 0.0])
         # Inference does not end the episode on a fall, so a fallen humanoid would lie there: after 1 s on the ground
         # (pelvis under 35 cm) the demo presses R, which restarts it standing.
         g["down"] = g.get("down", 0) + 1 if self.data.qpos[2] < 0.35 else 0
         if g["down"] == 30:
             g["falls"] += 1
+            g.setdefault("fall_times", []).append(round(g["steps"] / 30, 1))
             print(f"! fell during {labels[g['current']]}: restarting standing", flush=True)
             self.user_interface.handle_key_press("R")
 
@@ -153,7 +168,20 @@ def main() -> None:
                 ff.stdin.write(im.tobytes())
             ff.stdin.close()
             ff.wait()
-        print(f"Scripted demo done: keys {script}, falls {g['falls']}", flush=True)
+        if test:
+            import json
+            secs = round(g["steps"] / 30, 1)
+            times = [0.0] + g.get("fall_times", []) + [secs]
+            res = {"test": test, "seconds": secs, "falls": g["falls"], "fall_times": g.get("fall_times", []),
+                   "longest_upright_s": round(max(b - a for a, b in zip(times, times[1:])), 1)}
+            if test == "push":
+                res.update(pushes=g.get("pushes", 0), push_newtons=PUSH_N)
+            if test == "jump":
+                res.update(jumps=g.get("jumps", 0), best_jump_cm=round(100 * max(g.get("jump_rise", [0.0])), 1),
+                           jump_rise_cm=[round(100 * r, 1) for r in g.get("jump_rise", [])])
+            print("ENDURANCE_RESULT " + json.dumps(res), flush=True)
+        else:
+            print(f"Scripted demo done: keys {script}, falls {g['falls']}", flush=True)
         shutil.rmtree(tmp, ignore_errors=True)
         os._exit(0)
 
@@ -234,6 +262,9 @@ def main() -> None:
 
     script = [k for k in os.environ.get("DEMO_KEYS", "").split(",") if k in key_to_id]
     every = float(os.environ.get("DEMO_EVERY", "3"))
+    # Endurance tests (DEMO_TEST=...): fixed, seeded, headless; they print one ENDURANCE_RESULT json line.
+    loop = {"jog": key_to_id["2"], "run": key_to_id["3"], "push": key_to_id["2"]}.get(test)  # back to back, no stop (push: while jogging)
+    duration = float(os.environ.get("DEMO_SECONDS", TEST_SECONDS.get(test, 0)))
 
     def post(self):
         orig_post(self)
@@ -241,6 +272,24 @@ def main() -> None:
             return
         g["steps"] += 1
         t = g["steps"] * self.env_dt
+        if test:
+            if t >= duration:
+                finish()
+            if test == "jump":
+                # The two-footed jump clip (CMU 124_11, 8.3 s, several jumps, reference pelvis up to ~30 cm above
+                # standing) played whole, from standing, every 10.5 s.
+                k = (g["steps"] - 60) % 315
+                if g["steps"] >= 60 and k == 0:
+                    g["queue"].append(key_to_id["7"]); g["jumps"] = g.get("jumps", 0) + 1
+                    g["base_z"] = g["z"]; g["peak_z"] = g["z"]
+                elif "peak_z" in g:
+                    g["peak_z"] = max(g["peak_z"], g["z"])
+                    if k == 314:
+                        g.setdefault("jump_rise", []).append(g["peak_z"] - g["base_z"])
+            if test == "random" and g["steps"] % 90 == 45:
+                g["queue"].append(key_to_id[rng.choice(sorted(key_to_id))])
+            if loop is not None and g["current"] != loop and not g["queue"] and g["steps"] >= 30:
+                g["queue"].append(loop)  # at the start and again after each fall: keep jogging / running
         if script and t >= every * (len(g.get("pressed", [])) + 1):
             g.setdefault("pressed", []).append(script[len(g["pressed"])] if len(g["pressed"]) < len(script) else None)
             if g["pressed"][-1] is None:
@@ -254,7 +303,10 @@ def main() -> None:
             # At speed, go through "Brake to a stop" (matched to the current stride) before standing: the standing
             # clip has no moving frame to match, and run -> stand fell in 3 of 3 tries (2026-12-17).
             moving = g.get("vel") is not None and float(torch.as_tensor(g["vel"][:2]).norm()) > 1.2
-            start(brake if moving and g["current"] != brake else idle)
+            if loop is not None and g["current"] == loop:
+                start(loop)
+            else:
+                start(brake if moving and g["current"] != brake else idle)
 
     mmm.MimicMotionManager.post_physics_step = post
 
@@ -273,10 +325,16 @@ def main() -> None:
         torch.zeros_like(self.motion_ids if env_ids is None else self.motion_ids[env_ids], dtype=torch.bool))
 
     sys.argv = ["inference_agent.py", "--simulator", "mujoco", "--checkpoint", str(CKPT), "--motion-file", str(lib),
-                "--num-envs", "1"] + (["--headless"] if script else []) + ["--overrides",
+                "--num-envs", "1"] + (["--headless"] if script or test else []) + ["--overrides",
                 "env.motion_manager.realign_motion_with_humanoid_on_each_step=True",
                 "env.motion_manager.init_start_prob=1.0",
                 "env.max_episode_length=1000000"]
+    if test:  # inference seeds nothing: without this, two identical test runs gave different falls (2026-12-17)
+        import random
+        import numpy as np
+        seed = int(os.environ.get("DEMO_SEED", "0"))
+        random.seed(seed); np.random.seed(seed); torch.manual_seed(seed)
+        torch.set_num_threads(1)  # same float reduction order whatever the machine or the number of parallel tests
     import runpy
     try:
         runpy.run_path("protomotions/inference_agent.py", run_name="__main__")

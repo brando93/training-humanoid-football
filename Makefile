@@ -2,7 +2,7 @@
 export AWS_PROFILE := humanoid
 export AWS_REGION := us-east-1
 
-.PHONY: help login check-account scan hooks ami ami-validate ami-cleanup ami-kill-build local-env soma-mujoco-eval checklist preflight demo demo-model
+.PHONY: help login check-account scan hooks ami ami-validate ami-cleanup ami-kill-build local-env soma-mujoco-eval checklist preflight demo demo-model endurance
 
 help:
 	@echo "make login          - SSO sign-in (humanoid profile)"
@@ -17,6 +17,7 @@ help:
 	@echo "make checklist        - measures each clip 5 times in MuJoCo and updates docs/skills_checklist.md"
 	@echo "make preflight        - pre-flight check (\$$0), required before a GPU run with changes"
 	@echo "make demo-model       - downloads the approved model to data/approved/ (~110 MB, ~\$$0.01)"
+	@echo "make endurance        - endurance tests on the approved model (docs/endurance.md); best in GitHub Actions"
 	@echo "make demo             - interactive demo: number keys make the humanoid walk, run, jump, kick (MuJoCo viewer)"
 
 login:
@@ -74,3 +75,7 @@ demo-model: check-account
 
 demo:
 	phase0_basics/.venv/bin/mjpython retarget/demo_play.py
+
+# Endurance tests (never falling by itself). Slow on a Mac on battery; the GitHub Actions workflow "endurance" runs them.
+endurance:
+	phase0_basics/.venv/bin/python retarget/endurance_eval.py

@@ -1,0 +1,140 @@
+{
+  "date": "2026-12-17",
+  "label": "Approved model 2026-12-16-0743",
+  "checkpoint": "inference_last.ckpt",
+  "results": [
+    {
+      "test": "jog",
+      "seconds": 60.0,
+      "falls": 1,
+      "fall_times": [
+        3.4
+      ],
+      "longest_upright_s": 56.6,
+      "what": "Jog for 60 s without stopping (jog clip chained back to back)",
+      "target": "0 falls",
+      "passed": false,
+      "repeat_matches": true,
+      "repeat_falls": 1
+    },
+    {
+      "test": "run",
+      "seconds": 60.0,
+      "falls": 26,
+      "fall_times": [
+        3.5,
+        5.9,
+        8.2,
+        9.9,
+        11.8,
+        14.5,
+        16.7,
+        19.1,
+        21.5,
+        23.9,
+        26.1,
+        28.1,
+        30.2,
+        32.3,
+        34.7,
+        36.8,
+        39.3,
+        41.5,
+        43.8,
+        45.9,
+        48.1,
+        50.5,
+        52.9,
+        55.2,
+        57.4,
+        59.9
+      ],
+      "longest_upright_s": 3.5,
+      "what": "Run for 60 s without stopping (run clip chained back to back)",
+      "target": "0 falls",
+      "passed": false,
+      "repeat_matches": true,
+      "repeat_falls": 26
+    },
+    {
+      "test": "push",
+      "seconds": 300.0,
+      "falls": 16,
+      "fall_times": [
+        3.4,
+        7.9,
+        73.8,
+        76.1,
+        78.5,
+        81.0,
+        97.9,
+        145.9,
+        151.8,
+        154.5,
+        167.1,
+        178.4,
+        221.0,
+        241.8,
+        245.2,
+        251.2
+      ],
+      "longest_upright_s": 65.9,
+      "pushes": 99,
+      "push_newtons": 300.0,
+      "what": "Jog for 300 s taking a shove every 3 s (300 N for 0.1 s, random direction)",
+      "target": "0 falls",
+      "passed": false,
+      "repeat_matches": true,
+      "repeat_falls": 16
+    },
+    {
+      "test": "jump",
+      "seconds": 45.0,
+      "falls": 1,
+      "fall_times": [
+        42.4
+      ],
+      "longest_upright_s": 42.4,
+      "jumps": 5,
+      "best_jump_cm": 12.8,
+      "jump_rise_cm": [
+        10.8,
+        12.6,
+        12.8,
+        12.6
+      ],
+      "what": "Two-footed jump from standing, 4 times",
+      "target": "pelvis rises \u2265 40 cm, 0 falls",
+      "passed": false,
+      "repeat_matches": true,
+      "repeat_falls": 1
+    },
+    {
+      "test": "random",
+      "seconds": 300.0,
+      "falls": 14,
+      "fall_times": [
+        12.6,
+        45.4,
+        48.8,
+        66.8,
+        69.7,
+        148.1,
+        156.3,
+        165.9,
+        195.6,
+        201.2,
+        216.1,
+        250.2,
+        258.5,
+        298.4
+      ],
+      "longest_upright_s": 78.4,
+      "what": "Random order (the 10 demo skills) every 3 s for 300 s",
+      "target": "0 falls",
+      "passed": false,
+      "repeat_matches": true,
+      "repeat_falls": 14
+    }
+  ]
+}

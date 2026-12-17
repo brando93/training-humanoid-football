@@ -278,3 +278,19 @@ Format of each entry:
   - Every fall is at the end of a run or jog: the model was trained on clips from their own start, never on
     transitions between skills. That is milestone M3's job (transitions in training).
 - **Checked:** the viewer opens with mjpython on the Mac and lists the keys.
+
+## 2026-12-17 — Endurance tests (quality bar after the demo)
+- **Why:** after trying `make demo`, Brandon: it looks unreal, not fluid, and falls by itself; it cannot keep
+  jogging, cannot run without falling, cannot jump high. Low error on a short clip is not success any more.
+- **What:** `retarget/endurance_eval.py` (+ `DEMO_TEST` modes in `retarget/demo_play.py`): jog 60 s and run 60 s
+  (clip chained back to back), jog 300 s taking a 300 N / 0.1 s shove every 3 s, two-footed jump from standing
+  (target pelvis rise ≥ 40 cm), 5 min of random orders; all with 0 falls. Each test twice with the same seed; both
+  must agree. Workflow `endurance` (manual, main only) runs them on GitHub's free runners.
+- **Repeatability:** inference seeds nothing, so two identical jog runs disagreed (0 vs 3 falls). Now every
+  random source is seeded and torch uses one thread: 3 identical runs gave identical falls, and every test's two
+  runs agree.
+- **Baseline, approved model 2026-12-16-0743 (Mac, plugged in): 0 of 5 pass** (`docs/endurance.md`):
+  jog 60 s: 1 fall (57 s upright) · run 60 s: 26 falls (lasts ~2 s each time) · 99 shoves while jogging: 16 falls ·
+  jump: best pelvis rise 13 cm (the CMU clip itself rises only 21 cm), 1 fall · random orders 300 s: 14 falls.
+  Standing still it takes 300-600 N shoves with 0 falls.
+- **Next:** the `endurance` workflow repeats this on GitHub, then M3 as a goal-trained locomotion controller (docs/plan.md).
