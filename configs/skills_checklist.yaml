@@ -51,6 +51,10 @@ stage_2_athletic_football:
     - {id: cabecear_salto, name: "Jump to head the ball", eval: cabecear}
   technique:
     - {id: gesto_patada, name: "Football kick motion (no ball)", eval: patear_balon_futbol}
+  body_and_arms:
+    - {id: brazos_carrera, name: "Natural arm swing while running", eval: null}
+    - {id: postura_cubrir, name: "Shielding stance: low, wide base, back to the play, arms out", eval: null}
+    - {id: gesto_brazo_apartar, name: "Arm fend-off motion (no opponent)", eval: null}
 
 stage_3_ball:
   physics:
@@ -67,3 +71,14 @@ stage_3_ball:
     - {id: B7, name: "Receive and pass (< 1 m from target)", eval: null}
     - {id: B8, name: "Shot on goal with the requested power", eval: null}
     - {id: B9, name: "Full play: dribble, control, shoot", eval: null}
+
+stage_4_contact:
+  shielding:
+    - {id: cubrir_balon, name: "Shield a ball on the ground: keep the body between ball and opponent for 3 s", eval: null}
+    - {id: cubrir_girando, name: "Shield while turning to follow the opponent around the ball", eval: null}
+  arm_duels:
+    - {id: apartar_rival, name: "Fend off an opponent with the arm without falling", eval: null}
+    - {id: empujar, name: "Push an opponent (shoulder or arm) and keep balance", eval: null}
+    - {id: agarrar, name: "Hold an opponent's arm or shirt", eval: null}
+    - {id: jalar, name: "Pull an opponent back", eval: null}
+    - {id: aguantar_empuje, name: "Absorb a push or hold from the opponent and stay on the feet", eval: null}

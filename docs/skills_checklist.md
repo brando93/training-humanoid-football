@@ -1,7 +1,7 @@
 # Football player skills checklist
 
 Latest measurement: **Phase 3b: tracker fine-tuning on CMU clips** (2026-12-16), file `reports/runs/2026-12-16-0743/metrics.json`.
-**Checked: 12 of 37.** Does it (naturalness not yet scored): 18.
+**Checked: 12 of 47.** Does it (naturalness not yet scored): 18.
 
 Order: first move like a human, naturally (stage 1), then athletic movement for football (stage 2),
 then the ball (stage 3). Checks are computed by `retarget/update_checklist.py`; never edited by hand.
@@ -56,6 +56,10 @@ A skill gets ✅ only when it meets **both** columns:
 | 🟡 | Jump to head the ball | ✅ 100% · 8.9 cm | ❌ 3/5 | ⬜ | ⬜ | scored 2026-12-12 (run 2026-12-08-0459); defects: stiff |
 | | **Technique** | | | | | |
 | 🟡 | Football kick motion (no ball) | ✅ 100% · 6.5 cm | ❌ 3/5 | ⬜ | ⬜ | ⚠️ lost the check on 2026-12-16; scored 2026-12-12 (run 2026-12-11-0802); defects: stiff |
+| | **Body and arms** | | | | | |
+| ⬜ | Natural arm swing while running | ⬜ untested | ⬜ | ⬜ | ⬜ | No clips yet |
+| ⬜ | Shielding stance: low, wide base, back to the play, arms out | ⬜ untested | ⬜ | ⬜ | ⬜ | No clips yet |
+| ⬜ | Arm fend-off motion (no opponent) | ⬜ untested | ⬜ | ⬜ | ⬜ | No clips yet |
 
 ## Stage 3 — The ball
 
@@ -75,3 +79,17 @@ A skill gets ✅ only when it meets **both** columns:
 | ⬜ | Receive and pass (< 1 m from target) | ⬜ untested | ⬜ | ⬜ | ⬜ | Waiting for its stage |
 | ⬜ | Shot on goal with the requested power | ⬜ untested | ⬜ | ⬜ | ⬜ | Waiting for its stage |
 | ⬜ | Full play: dribble, control, shoot | ⬜ untested | ⬜ | ⬜ | ⬜ | Waiting for its stage |
+
+## Stage 4 — Physical duels (1 vs 1, needs an opponent)
+
+| | Skill | Does it | Natural | On command | Robust | Detail |
+|---|---|---|---|---|---|---|
+| | **Shielding the ball** | | | | | |
+| ⬜ | Shield a ball on the ground: keep the body between ball and opponent for 3 s | ⬜ untested | ⬜ | ⬜ | ⬜ | Waiting for its stage |
+| ⬜ | Shield while turning to follow the opponent around the ball | ⬜ untested | ⬜ | ⬜ | ⬜ | Waiting for its stage |
+| | **Arm duels** | | | | | |
+| ⬜ | Fend off an opponent with the arm without falling | ⬜ untested | ⬜ | ⬜ | ⬜ | Waiting for its stage |
+| ⬜ | Push an opponent (shoulder or arm) and keep balance | ⬜ untested | ⬜ | ⬜ | ⬜ | Waiting for its stage |
+| ⬜ | Hold an opponent's arm or shirt | ⬜ untested | ⬜ | ⬜ | ⬜ | Waiting for its stage |
+| ⬜ | Pull an opponent back | ⬜ untested | ⬜ | ⬜ | ⬜ | Waiting for its stage |
+| ⬜ | Absorb a push or hold from the opponent and stay on the feet | ⬜ untested | ⬜ | ⬜ | ⬜ | Waiting for its stage |

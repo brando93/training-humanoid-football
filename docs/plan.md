@@ -132,7 +132,7 @@ Start small and grow one step at a time. Each step must be mastered, measured in
 |---|---|---|
 | 1. One player | The phases above, up to a playable player with the ball | Where we are now |
 | 2. 1 vs 1 | Duplicate the same trained player as the opponent | No new model: both players run the same policy and each sees the other as part of the game |
-| 3. Physical contact | Train real collisions: duels for the ball, shoulder pushes, falls from contact | Contacts come from physics, not animations; this is the realism edge over current games |
+| 3. Physical contact | Train real collisions: duels for the ball, **shielding the ball with the body**, **arm duels (fend off, push, hold, pull)**, absorbing pushes, falls from contact | Contacts come from physics, not animations; this is the realism edge over current games. Skills listed in stage 4 of the [skills checklist](skills_checklist.md) |
 | 4. 2 vs 2 | Add a teammate on each side | Passing and positioning between teammates |
 | 5. And so on | Grow the team size step by step | Real-time cost per player is measured at each step |
 
@@ -172,6 +172,7 @@ crouching, turning in place.
 | Balance | One leg, **leg swing** (kick in the air), recover from a push | No fall |
 | Jump | Vertical (header), running jump, stable landing | Lands without falling in 95% |
 | Ground | Fall safely and **get up** | Standing in < 3 s |
+| Body and arms (no opponent) | **Natural arm swing**, **shielding stance** (low, wide base, back to the play, arms out), **arm fend-off motion** | Recorded alone first; used against an opponent in roadmap step 3 |
 
 ### Motor skills (original list, for reference)
 - Posture: standing, recovering balance after pushes.

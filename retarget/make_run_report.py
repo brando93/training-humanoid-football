@@ -33,7 +33,7 @@ MOTIONS = Path(os.environ.get("MOTIONS_DIR", REPO / "data" / "cmu_motions")).res
 GH_REPO = os.environ.get("GH_REPO", "brando93/training-humanoid-football")
 MAX_SECONDS = 8.0
 sys.path.insert(0, str(Path(__file__).parent))
-from update_checklist import BALL_STAGE, GROUPS, MAX_ERR_CM, STAGES, skill_stats  # noqa: E402
+from update_checklist import GROUPS, LATER_STAGES, MAX_ERR_CM, STAGES, skill_stats  # noqa: E402
 
 
 def media_url(run_id: str, name: str) -> str:
@@ -114,7 +114,7 @@ def main() -> None:
 
     jobs, items = [], []
     for stage, groups in cfg.items():
-        if stage == BALL_STAGE:
+        if stage in LATER_STAGES:
             continue
         for group, its in groups.items():
             for it in its:
@@ -175,7 +175,7 @@ def main() -> None:
 
     review_ids = []
     for stage, groups in cfg.items():
-        if stage == BALL_STAGE:
+        if stage in LATER_STAGES:
             continue
         L += [f"## {STAGES[stage]}", "", "| Skill | Clip | Does it | Success · error | Failures |", "|---|---|---|---|---|"]
         for group, its in groups.items():
