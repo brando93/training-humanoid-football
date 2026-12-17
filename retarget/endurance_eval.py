@@ -57,11 +57,22 @@ def detail(r: dict) -> str:
 def main() -> None:
     label = os.environ.get("LABEL", "Approved model (data/approved)")
     ckpt = os.environ.get("CHECKPOINT", str(REPO / "data" / "approved" / "inference_last.ckpt"))
+    # Every test runs twice with the same seed, in parallel: physics and policy are deterministic, so both runs must
+    # agree; if they do not, the result is not trusted (on the Mac two jog runs disagreed, 2026-12-17).
+    from concurrent.futures import ThreadPoolExecutor
+    jobs = [(t, rep) for t in TESTS for rep in (1, 2)]
+    with ThreadPoolExecutor(int(os.environ.get("WORKERS", os.cpu_count() or 2))) as ex:
+        outs = list(ex.map(lambda j: run_test(j[0][0], j[0][1]), jobs))
     results = []
-    for name, env, what, target, check in TESTS:
-        r = run_test(name, env)
-        r.update(what=what, target=target, passed=bool(check(r)))
-        print(f"{'PASS' if r['passed'] else 'FAIL'}  {name:7s} {detail(r)}", flush=True)
+    for i, (name, env, what, target, check) in enumerate(TESTS):
+        r, r2 = outs[2 * i], outs[2 * i + 1]
+        r.update(what=what, target=target, passed=bool(check(r)),
+                 repeat_matches=(r["falls"], r.get("best_jump_cm")) == (r2["falls"], r2.get("best_jump_cm")),
+                 repeat_falls=r2["falls"])
+        r2_falls = r2["falls"]
+        print(f"{'PASS' if r['passed'] else 'FAIL'}  {name:7s} {detail(r)}"
+              f"{'' if r['repeat_matches'] else f'  (repeat differs: {r2_falls} falls)'}",
+              flush=True)
         results.append(r)
     today = dt.date.today().isoformat()
     out_json = Path(os.environ.get("OUT_JSON", REPO / "reports" / "endurance" / f"{today}.json"))
@@ -82,7 +93,8 @@ def main() -> None:
         "|---|---|---|---|",
     ]
     for r in results:
-        lines.append(f"| {'✅' if r['passed'] else '❌'} | {r['what']} | {r['target']} | {detail(r)} |")
+        note = "" if r["repeat_matches"] else f" · ⚠️ repeat gave {r['repeat_falls']} falls"
+        lines.append(f"| {'✅' if r['passed'] else '❌'} | {r['what']} | {r['target']} | {detail(r)}{note} |")
     out_md = Path(os.environ.get("OUT_MD", REPO / "docs" / "endurance.md"))
     out_md.write_text("\n".join(lines) + "\n")
     print(f"{out_md}: passed {passed}/{len(results)}")
