@@ -261,3 +261,20 @@ Format of each entry:
 - **Checked:** the date comparison on the real values (clips changed 2026-12-12, approved run 2026-12-16-0743 →
   skip; a clip change on 2026-12-17 → baseline due).
 - **Metric:** time from TRAINED to run PR stays at the measurement time (~2–2.5 h) after a merge.
+
+## 2026-12-17 — Interactive demo on the Mac (roadmap M2, first version)
+- **What:** `make demo` opens the MuJoCo viewer with the approved model (`make demo-model` downloads it,
+  ~110 MB, ~$0.01). Number keys queue a skill (walk, jog, run, brake, 90° cut, turn while running, two-footed jump,
+  header jump, kick motion, walk backward); the humanoid starts it from where it is and goes back to standing when
+  it ends. Real physics: the tracker only sends motor targets.
+- **How (`retarget/demo_play.py`, no change to ProtoMotions):** one motion library with one clip per key; on each
+  key the clip is turned to the humanoid's heading and started at the frame whose joint angles and speed best match
+  the humanoid now (motion matching); XY follows the humanoid (`realign_motion_with_humanoid_on_each_step`); a
+  finished clip never ends the episode; after 1 s on the ground the demo presses R (restart standing).
+- **Measured (headless script of 12 keys, `DEMO_KEYS=... DEMO_RECORD=...`):**
+  - Starting every clip at its first frame: 2 falls in 10 keys, all run/jog -> stand.
+  - Through "Brake to a stop" without matching: 5 falls; with matching: 5 falls (the brake clip fails as a bridge).
+  - Motion matching: 3 falls in 12 keys. Through "Walk" after running: 3 falls (kept: walking down looks better).
+  - Every fall is at the end of a run or jog: the model was trained on clips from their own start, never on
+    transitions between skills. That is milestone M3's job (transitions in training).
+- **Checked:** the viewer opens with mjpython on the Mac and lists the keys.
