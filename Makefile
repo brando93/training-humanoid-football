@@ -2,7 +2,7 @@
 export AWS_PROFILE := humanoid
 export AWS_REGION := us-east-1
 
-.PHONY: help login check-account scan hooks ami ami-validate ami-cleanup ami-kill-build local-env soma-mujoco-eval checklist preflight
+.PHONY: help login check-account scan hooks ami ami-validate ami-cleanup ami-kill-build local-env soma-mujoco-eval checklist preflight demo demo-model
 
 help:
 	@echo "make login          - SSO sign-in (humanoid profile)"
@@ -16,6 +16,8 @@ help:
 	@echo "make soma-mujoco-eval - evaluates the Anatomical SOMA tracker in MuJoCo, on the Mac"
 	@echo "make checklist        - measures each clip 5 times in MuJoCo and updates docs/skills_checklist.md"
 	@echo "make preflight        - pre-flight check (\$$0), required before a GPU run with changes"
+	@echo "make demo-model       - downloads the approved model to data/approved/ (~110 MB, ~\$$0.01)"
+	@echo "make demo             - interactive demo: number keys make the humanoid walk, run, jump, kick (MuJoCo viewer)"
 
 login:
 	aws sso login --profile $(AWS_PROFILE)
@@ -62,3 +64,13 @@ checklist:
 
 preflight:
 	./scripts/preflight.sh
+
+# Interactive demo (roadmap M2). The MuJoCo viewer on macOS needs mjpython.
+demo-model: check-account
+	aws s3 sync s3://humanoid-artifacts-611606529792/checkpoints/3b/approved/ data/approved/ \
+	  --exclude "last.ckpt" --exclude "lightning_logs/*" --exclude "__pycache__/*" --only-show-errors
+	aws s3 cp s3://humanoid-artifacts-611606529792/checkpoints/3b/approved.json data/approved/approved.json --only-show-errors
+	@cat data/approved/approved.json
+
+demo:
+	phase0_basics/.venv/bin/mjpython retarget/demo_play.py
