@@ -286,9 +286,11 @@ Format of each entry:
   (clip chained back to back), jog 300 s taking a 300 N / 0.1 s shove every 3 s, two-footed jump from standing
   (target pelvis rise ≥ 40 cm), 5 min of random orders; all with 0 falls. Each test twice with the same seed; both
   must agree. Workflow `endurance` (manual, main only) runs them on GitHub's free runners.
-- **First numbers on the Mac (approved model 2026-12-16-0743, not yet trusted):** run 60 s: 26 falls (lasts ~2 s
-  each time); random orders 300 s: 16 falls; shoves while jogging: 2 falls in the first 20 s; jump: best pelvis rise
-  13 cm (the CMU clip itself only rises 21 cm); standing still it takes 99 shoves of 300-600 N with 0 falls. Jog 60 s
-  gave 0 falls once and 2 falls in 20 s another time: repeatability is checked on GitHub Actions. The Mac was on
-  battery in low power mode (~50× slower).
-- **Next:** official numbers from the workflow, then M3 as a goal-trained locomotion controller (docs/plan.md).
+- **Repeatability:** inference seeds nothing, so two identical jog runs disagreed (0 vs 3 falls). Now every
+  random source is seeded and torch uses one thread: 3 identical runs gave identical falls, and every test's two
+  runs agree.
+- **Baseline, approved model 2026-12-16-0743 (Mac, plugged in): 0 of 5 pass** (`docs/endurance.md`):
+  jog 60 s: 1 fall (57 s upright) · run 60 s: 26 falls (lasts ~2 s each time) · 99 shoves while jogging: 16 falls ·
+  jump: best pelvis rise 13 cm (the CMU clip itself rises only 21 cm), 1 fall · random orders 300 s: 14 falls.
+  Standing still it takes 300-600 N shoves with 0 falls.
+- **Next:** the `endurance` workflow repeats this on GitHub, then M3 as a goal-trained locomotion controller (docs/plan.md).
