@@ -12,6 +12,40 @@ Until then, the visual realism of the motion is not polished: it is enough for t
 
 General rule: no move to the next phase or stage without Brandon's approval.
 
+## Roadmap: step by step (updated 2026-12-17)
+One milestone at a time; each one is checked in MuJoCo (the game's physics) before the next starts.
+Estimates are ranges, recalibrated with real runs; reinforcement learning is unpredictable.
+
+| # | Milestone | What Brandon sees | How we know it is done | Estimate | Status |
+|---|---|---|---|---|---|
+| M1 | Body imitates human motion | GIFs in each run PR: the humanoid replays mocap clips with physics | Skills checklist, stages 1–2 (100% success, < 10 cm, natural ≥ 4/5) | Ongoing | 🟡 12 of 47 skills checked; improves with every run |
+| M2 | **Interactive demo on the Mac** | Open the simulator, press a key (walk, run, jump, kick…) and the humanoid does it live, chaining actions | Each key works from the current pose; failed transitions are listed | 1–2 weeks | ▶️ Started 2026-12-17 |
+| M3 | Real control: speed and direction | Drive it like a game with keyboard or gamepad: direction, speed, stop, turn, jump | Phase 3b: each command within tolerance in 90% of episodes | 4–8 weeks after M2 | |
+| M4 | Robust | Any command at any time, smooth transitions, withstands pushes | Phase 3c: no falls under moderate pushes, gets up in < 3 s | ~3–4 months from now | |
+| M5 | The ball | Calibrated ball (Phase F), then B0–B9: touch, control, dribble, pass, shoot | Ball ladder metrics in MuJoCo | After M4 | |
+| M6 | Unreal | The same player and ball inside UE5, controlled live | Phase 6: ≥ 60 fps | After M5 | |
+| M7 | 1 vs 1 and physical contact | Two players; shielding and arm duels (scaling roadmap below) | Stage 4 of the checklist | After M6 | |
+
+Motion data: public CMU mocap retargeted to the body (http://mocap.cs.cmu.edu). Later, if needed: own recordings,
+amateur footage with written consent, Creative Commons videos, licensed datasets. Ball skills are learned mostly
+from task rewards with the clips as a style prior, so they do not need a football clip per action.
+
+## Daily automation (what runs without anyone)
+Each step starts the next one directly; the crons are only a fallback. Brandon only merges or closes run PRs.
+
+| Step | What happens | Workflow / where |
+|---|---|---|
+| 1. Launch | If allowed (≤ 2 runs per UTC day, no run PR waiting, cost guard OK), a spot GPU trains 45 min with the next untried recipe from the approved model | `daily-train.yml` → AWS (`train-3b.sh`) |
+| 2. Wait | Polls S3 every 2 min; when training ends, starts the measurement (red + email if nothing in 150 min) | `daily-train.yml`, job `await-trained` |
+| 3. Measure | MuJoCo measurement ×5 per clip, GIFs per skill | `measure-run.yml` (GitHub Actions, $0) |
+| 4. Report | Opens the run PR; if it loses a skill the approved model had, closes it and starts step 1 again | `run-pr.yml` |
+| 5. Review | Claude looks at every clip and posts a verdict (MERGE / CLOSE) with naturalness scores | Scheduled task `humanoid-run-review` (09:07, 17:07, 21:07 local) |
+| 6. Decide | Brandon merges (model promoted, next run starts) or closes (next run starts from the approved model) | GitHub app; `promote-run.yml`, `run-pr-closed.yml` |
+| 7. Health | Daily report and alerts | `watchdog.yml`; cost guard Lambda every 10 min |
+
+Safety in every step: one GPU at a time, forced shutdown at 90 min, $3/day and $45/month guard, best checkpoint
+kept, automatic reject on regressions. Expected pace: up to 2 runs per day (~$42/month).
+
 ## "Can play with the ball", measurable
 "100%" is not a metric: it is defined by levels with thresholds. A level counts as mastered when it meets its
 metric in ≥ 90% of episodes **in MuJoCo** (the game's physics) with a ball and randomized conditions
@@ -81,7 +115,7 @@ Gamepad → Game controller (UE C++)
 | 1. Infrastructure | Stages I1–I13 (below) | Autonomous daily run with a report | AWS | I1–I4 ✅, I7 partial (cost guard) |
 | 2. Pretrained model | Anatomical SOMA tracker in MuJoCo | Follows clips without falling | Mac | ✅ 10/10 clips |
 | **3a. Can the body do it?** | Battery of basic footballer skills (below): the tracker imitates clips of each skill in MuJoCo | ≥ 90% of each skill's clips without falls, position error < 10 cm | Mac, $0 | ✅ It can do all of them; reliability < 90% in fast running, one leg and getting up (see `docs/reports/battery_3a.md`) |
-| **3b. Do it on command** | Command interface: speed and direction (steering with the GPC prior), stop, turn, jump, kick in the air | Meets each command within tolerance (below) in 90% of episodes | AWS (GPU) | In progress: fine-tuning the tracker on CMU clips |
+| **3b. Do it on command** | Interactive demo on the Mac (M2), then command interface: speed and direction (steering with the GPC prior), stop, turn, jump, kick in the air (M3) | Meets each command within tolerance (below) in 90% of episodes | Mac ($0), then AWS (GPU) | In progress: tracker fine-tuning on CMU clips; M2 demo started 2026-12-17 |
 | **3c. Robustness** | Pushes, transitions between skills, getting up | No falls under moderate pushes; gets up in < 3 s | AWS + Mac gate | |
 | F. Ball physics | Calibrated ball and pitch (bounce, roll, drag, Magnus, foot-ball contact) | Physics tests within tolerance | Mac, $0 | After Phase 3 |
 | 4. Ball B0–B5 | Move nearby, touch, step on, stop, push, kick | Per-level metric in MuJoCo | AWS + Mac gate | |
@@ -172,7 +206,7 @@ See the table "Can play with the ball, measurable" (B0–B9) and Phase F for bal
 | I2 | GitHub: repo, gitleaks, push-to-main alert, OIDC | ✅ |
 | I3 | Base Terraform: VPC without NAT, S3, IAM (launch template moved to I4) | ✅ |
 | I4 | Packer AMI (NVIDIA driver, pinned Isaac Lab, ProtoMotions, MuJoCo) + launch template | ✅ AMI `ami-04f81edc1c266cea8` (106.6 GB snapshot ≈ $5.33/month); launch template `humanoid-trainer` (one-time spot, terminate on shutdown, forced shutdown at 90 min, encrypted disk deleted on termination); `scripts/launch-trainer.sh` tries zones by price. L4 test: ~5,500 steps/s with 2048 envs |
-| I5 | Daily job: launcher, scheduler, ledger, hard timeout | ✅ `daily-train.yml` (16:07 UTC, retry at 20:07; skipped while a review is pending) + `train-3b.sh` + `launch-trainer.sh --run`; ledger in the cost guard |
+| I5 | Daily job: launcher, scheduler, ledger, hard timeout | ✅ `daily-train.yml` (up to 2 runs per UTC day, chained, hourly fallback; skipped while a review is pending) + `train-3b.sh` + `launch-trainer.sh --run`; ledger in the cost guard |
 | I6 | Report: clips, comparison, cost; includes the MuJoCo gate | ✅ as a PR: `make_run_report.py` (GIF per skill on the `media` branch, checklist, comparison with the approved model, cost); MuJoCo measurement ×5 in GitHub Actions (`measure-run.yml`). No SES for now (the PR notifies) |
 | I7 | Guardrails: Budget Action, sweeper, overspend test | Cost guard ✅ `humanoid-cost-guard` (Lambda every 10 min: run > 100 min, GPU/day > $3 or bill ≥ $45 → terminates the GPU and blocks the launcher); tested by terminating a real instance. Missing: email alert when it trips |
 | I8 | Trial week and cost reconciliation | |
@@ -236,5 +270,6 @@ Cost rules: estimate before and verify after every AWS change; for routine check
 not Cost Explorer ($0.01 per query). Everything Unreal runs on the Mac: $0.
 
 ## Schedule
-Training at 16:07 UTC (10:07 Costa Rica), with a retry at 20:07 UTC if there was no spot capacity. Measurement
-in GitHub Actions afterwards, then the run PR; the watchdog report at 23:47 UTC.
+No fixed training hour: runs start as soon as the previous step finishes (see "Daily automation" above), up to 2 per
+UTC day. Fallback crons: `daily-train` hourly at :07, `measure-run` hourly at :17, `run-pr` at 19:37 and 23:37 UTC,
+watchdog at 23:47 UTC. Claude's review at 09:07, 17:07 and 21:07 Costa Rica time.
