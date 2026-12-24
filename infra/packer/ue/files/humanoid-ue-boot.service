@@ -1,0 +1,13 @@
+[Unit]
+Description=humanoid-ue: forced shutdown, GPU X config, persistent data volume
+Wants=network-online.target
+After=network-online.target
+Before=display-manager.service lightdm.service dcvserver.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/humanoid-ue/boot.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

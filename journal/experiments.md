@@ -289,3 +289,16 @@ Format of each entry:
 - **Done:** `daily-train` workflow disabled (no more GPU runs); `docs/plan.md` rewritten as v5 with
   milestones U0–U5; v4 kept below it as reference.
 - **Next:** U0, installing UE 5.8 and the Game Animation Sample on the Mac, in a new private repo.
+
+## 2026-12-24 — Unreal workstation on AWS (spot + persistent volume)
+- **Why:** Brandon wants Unreal on AWS, not on his Mac, at the lowest cost: a Linux spot instance that dies after
+  each session and a persistent volume with Unreal and the project. Next: football packs, then real physics and
+  the ball, trained on the same machine.
+- **Change:** `infra/terraform/base/ue_workstation.tf` (200 GB data volume, role, launch template),
+  `infra/packer/ue/` (Ubuntu 24.04 + NVIDIA + XFCE + Amazon DCV, boot script that attaches `/ue`, idle shutdown),
+  `scripts/ue.sh` + `make ue-*`, cost guard honours a per-instance `MaxRunMin` tag (capped at 300 min),
+  `docs/ue_workstation.md`.
+- **Estimate:** ~$16/month volume + ~$2-3 AMI + ~$0.26/h per session (~$23-25/month at 20 h). Not yet verified
+  against live prices: the AWS SSO session was expired while writing this.
+- **Not tested yet:** needs Terraform applied by Brandon and a first `make ue-ami`; the first session will check
+  the GPU desktop (X + DCV), the volume mount and the idle shutdown.

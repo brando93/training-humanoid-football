@@ -1,0 +1,40 @@
+# Unreal workstation on AWS
+
+A Linux GPU **spot** instance that lives only during a session, plus a **persistent data volume** (`/ue`) that keeps
+Unreal Engine, the Fab plugin and the projects. Nothing runs on the Mac except a browser tab.
+
+| Piece | What it is | Cost |
+|---|---|---|
+| Data volume `humanoid-ue-data` | 200 GB gp3 in us-east-1a, never destroyed by Terraform | ~$16/month |
+| AMI `humanoid-ue-*` | Ubuntu 24.04 + NVIDIA driver + XFCE + Amazon DCV (no Unreal) | ~$2-3/month (latest only) |
+| Session | Spot g4dn.2xlarge (T4, 8 vCPU, 32 GB) + 60 GB root disk | ~$0.26/h while it runs |
+
+Estimate: 20 h of sessions per month ~ $5, so ~$23-25/month in total. Prices are re-checked by `make ue-start`
+(it prints the current spot price) and the cost guard records every session.
+
+**Safeguards:** one-time spot terminated on interruption; shutdown = terminate; forced shutdown after 4 h
+(`MaxRunMin` tag, also enforced by the cost guard Lambda) and after 30 min with nobody connected (`IdleMin`);
+daily $3 / monthly $45 caps of the cost guard still apply. No inbound ports: the desktop is reached through an
+SSM port-forwarding tunnel, so only someone with the `humanoid` AWS credentials can open it.
+
+## One-time setup (Brandon)
+1. Merge the PR, then `make login` and apply Terraform yourself (`infra/terraform/base`): it creates the data volume,
+   the `humanoid-ue` role and launch template, and the `/humanoid/ue/volume_id` parameter.
+2. `make ue-ami` (~20 min on a CPU spot, ~$0.10).
+3. `make ue-start`, then `make ue-connect`: the desktop opens in the browser at https://localhost:8443
+   (accept the self-signed certificate).
+4. In the remote desktop, Firefox → https://www.unrealengine.com/linux: sign in with your Epic account (you accept
+   Epic's license), download **Unreal Engine 5.8 for Linux** and the **Fab plugin for Linux** into `/ue`.
+5. In the remote terminal: unzip Unreal into `/ue/UnrealEngine` and the Fab plugin into
+   `/ue/UnrealEngine/Engine/Plugins/Marketplace/`, then run `/ue/UnrealEngine/Engine/Binaries/Linux/UnrealEditor`.
+6. In the editor: Window → Fab → add the **Game Animation Sample** and create the project in `/ue/projects/`.
+   The first open compiles shaders for a long time; that is normal and happens only once (the cache stays on `/ue`).
+
+From then on every session is `make ue-start` + `make ue-connect`, and Claude works on the same machine
+through SSM (scripts, measurements, headless runs).
+
+## Daily use
+- `make ue-status`: live session, data volume, today's spend.
+- `make ue-stop`: ends the session (save in Unreal first). Unsaved editor work is lost if the instance dies;
+  Unreal's autosave and the project repo limit that to a few minutes.
+- If spot capacity is missing in us-east-1a: `make ue-start TYPE=g4dn.xlarge`, or wait and retry.
