@@ -2,7 +2,7 @@
 export AWS_PROFILE := humanoid
 export AWS_REGION := us-east-1
 
-.PHONY: help login check-account scan hooks ami ami-validate ami-cleanup ami-kill-build local-env soma-mujoco-eval checklist preflight demo demo-model
+.PHONY: help login check-account scan hooks ami ami-validate ami-cleanup ami-kill-build local-env soma-mujoco-eval checklist preflight demo demo-model ue-ami ue-start ue-connect ue-stop ue-status
 
 help:
 	@echo "make login          - SSO sign-in (humanoid profile)"
@@ -17,6 +17,11 @@ help:
 	@echo "make checklist        - measures each clip 5 times in MuJoCo and updates docs/skills_checklist.md"
 	@echo "make preflight        - pre-flight check (\$$0), required before a GPU run with changes"
 	@echo "make demo-model       - downloads the approved model to data/approved/ (~110 MB, ~\$$0.01)"
+	@echo "make ue-ami           - builds the Unreal workstation AMI (~\$$0.10 per build)"
+	@echo "make ue-start         - starts an Unreal session on a spot GPU (~\$$0.26/h, ends by itself after 4 h or 30 min idle)"
+	@echo "make ue-connect       - opens the Unreal desktop in the browser (SSM tunnel, no open ports)"
+	@echo "make ue-stop          - ends the session (the data volume with Unreal and the project stays)"
+	@echo "make ue-status        - session, data volume and today's spend"
 	@echo "make demo             - interactive demo: number keys make the humanoid walk, run, jump, kick (MuJoCo viewer)"
 
 login:
@@ -74,3 +79,20 @@ demo-model: check-account
 
 demo:
 	phase0_basics/.venv/bin/mjpython retarget/demo_play.py
+
+# Unreal workstation (docs/ue_workstation.md): spot GPU per session + persistent data volume.
+ue-ami: check-account
+	@command -v session-manager-plugin >/dev/null || { echo "Missing session-manager-plugin: brew install --cask session-manager-plugin"; exit 1; }
+	cd infra/packer/ue && packer init . && packer validate . && packer build -timestamp-ui $(PACKER_FLAGS) .
+
+ue-start:
+	./scripts/ue.sh start $(TYPE)
+
+ue-connect:
+	./scripts/ue.sh connect
+
+ue-stop:
+	./scripts/ue.sh stop
+
+ue-status:
+	./scripts/ue.sh status

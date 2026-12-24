@@ -2,7 +2,8 @@
 
 Records every GPU instance in the account (g* and p* families, or Name=humanoid-trainer) in s3://<bucket>/guard/ledger.json with its
 uptime and spot price, and TERMINATES them all if any of these conditions holds:
-  - an instance has been running for more than MAX_RUN_MIN minutes;
+  - an instance has been running for more than MAX_RUN_MIN minutes (or its own MaxRunMin tag, used by the
+    Unreal workstation, capped at UE_CAP_MIN);
   - the estimated GPU spend for the day (UTC) exceeds DAILY_CAP_USD;
   - the month's actual bill (AWS Budgets) reaches MONTH_STOP_USD.
 When stopping for spend, it writes the SSM parameter /humanoid/guard/blocked with the reason; the launcher
@@ -23,6 +24,7 @@ BUDGET = os.environ["BUDGET_NAME"]
 MAX_RUN_MIN = float(os.environ.get("MAX_RUN_MIN", "100"))
 DAILY_CAP = float(os.environ.get("DAILY_CAP_USD", "3"))
 MONTH_STOP = float(os.environ.get("MONTH_STOP_USD", "45"))
+UE_CAP_MIN = 300.0  # no session may run longer than this, whatever its tag says
 KEY = "guard/ledger.json"
 PARAM = "/humanoid/guard/blocked"
 # If the spot price cannot be read, on-demand is assumed (worst case).
@@ -66,13 +68,23 @@ def block(reason: str) -> None:
     ssm.put_parameter(Name=PARAM, Value=reason, Type="String", Overwrite=True)
 
 
+def max_run_min(instance: dict) -> float:
+    """Per-instance limit: the MaxRunMin tag if present (Unreal sessions), else MAX_RUN_MIN."""
+    tags = {t["Key"]: t["Value"] for t in instance.get("Tags", [])}
+    try:
+        return min(float(tags["MaxRunMin"]) + 10, UE_CAP_MIN)  # +10: let the instance shut itself down first
+    except (KeyError, ValueError):
+        return MAX_RUN_MIN
+
+
 def handler(event=None, context=None) -> dict:
     now = datetime.now(timezone.utc)
     today = now.date().isoformat()
     led = load_ledger()
     live = {"Name": "instance-state-name", "Values": ["pending", "running"]}
     seen: dict[str, dict] = {}
-    for f in ({"Name": "instance-type", "Values": ["g*", "p*"]}, {"Name": "tag:Name", "Values": ["humanoid-trainer"]}):
+    for f in ({"Name": "instance-type", "Values": ["g*", "p*"]},
+              {"Name": "tag:Name", "Values": ["humanoid-trainer", "humanoid-ue"]}):
         for page in ec2.get_paginator("describe_instances").paginate(Filters=[f, live]):
             for r in page["Reservations"]:
                 for i in r["Instances"]:
@@ -97,8 +109,9 @@ def handler(event=None, context=None) -> dict:
     reasons = []
     for i in running:
         mins = (now - i["LaunchTime"]).total_seconds() / 60
-        if mins > MAX_RUN_MIN:
-            reasons.append(f"{i['InstanceId']} has run {mins:.0f} min (> {MAX_RUN_MIN:.0f})")
+        limit = max_run_min(i)
+        if mins > limit:
+            reasons.append(f"{i['InstanceId']} has run {mins:.0f} min (> {limit:.0f})")
     if day_cost > DAILY_CAP:
         reasons.append(f"daily:{today}: GPU today ${day_cost:.2f} > ${DAILY_CAP:.2f}")
     actual = None
