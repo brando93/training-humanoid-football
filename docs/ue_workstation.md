@@ -37,4 +37,5 @@ through SSM (scripts, measurements, headless runs).
 - `make ue-status`: live session, data volume, today's spend.
 - `make ue-stop`: ends the session (save in Unreal first). Unsaved editor work is lost if the instance dies;
   Unreal's autosave and the project repo limit that to a few minutes.
-- If spot capacity is missing in us-east-1a: `make ue-start TYPE=g4dn.xlarge`, or wait and retry.
+- `make ue-start` tries g4dn.2xlarge, then g4dn.xlarge (4 vCPU, 16 GB, ~$0.26/h) in the volume's zone (us-east-1a).
+  Other types: `./scripts/ue.sh start g6.2xlarge`. On 2026-12-24 us-east-1a had no g4dn.2xlarge spot capacity.

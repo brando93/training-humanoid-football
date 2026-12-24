@@ -308,3 +308,8 @@ Format of each entry:
   than the 60 GB root disk in the Packer template and the launch template.
 - **Fix:** root disk 80 GB in both; `scripts/ue.sh` passes the 80 GB mapping at launch, so sessions work before the
   launch template change is applied. AMI snapshot estimate updated to ~$4/month.
+- **First session (2026-12-24):** AMI `humanoid-ue-20261224-0608` built in 8 min (third attempt; second failed because
+  the Packer upload directory did not exist). us-east-1a had no g4dn.2xlarge spot capacity, so `scripts/ue.sh start`
+  now tries a list of types; it got g4dn.xlarge ($0.26/h). Checked over SSM: boot service formatted and mounted the
+  new volume at `/ue` (186 GB free), DCV console session up, OpenGL renderer = Tesla T4 (direct rendering), Vulkan
+  sees the T4, forced shutdown scheduled at 4 h. Not yet checked: the browser connection and the idle shutdown.
