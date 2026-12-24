@@ -3,7 +3,7 @@
 # Brandon (Epic's license is his to accept).
 #
 # Built on a cheap CPU spot instance (~$0.13/h, ~20 min): no GPU is needed to install.
-# Usage:  make ue-ami   (from the repo root). Cost: build ~$0.10; snapshot ~$2-3/month (keep only the latest).
+# Usage:  make ue-ami   (from the repo root). Cost: build ~$0.10; snapshot ~$4/month (the base image needs >= 75 GB) (keep only the latest).
 
 packer {
   required_plugins {
@@ -78,7 +78,7 @@ source "amazon-ebs" "ue" {
 
   launch_block_device_mappings {
     device_name           = "/dev/sda1"
-    volume_size           = 60
+    volume_size           = 80
     volume_type           = "gp3"
     delete_on_termination = true
   }
@@ -100,9 +100,14 @@ source "amazon-ebs" "ue" {
 build {
   sources = ["source.amazon-ebs.ue"]
 
+  # The destination directory must exist, or every file overwrites the same path.
+  provisioner "shell" {
+    inline = ["mkdir -p /tmp/ue-files"]
+  }
+
   provisioner "file" {
     source      = "${path.root}/files/"
-    destination = "/tmp/ue-files"
+    destination = "/tmp/ue-files/"
   }
 
   provisioner "shell" {

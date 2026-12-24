@@ -37,4 +37,7 @@ fi
 mkdir -p /ue
 mount -o noatime "$DEV" /ue
 chown ubuntu:ubuntu /ue
+# Browser downloads go to the data volume: the root disk has only ~25 GB free and Unreal's zip is bigger.
+install -d -o ubuntu -g ubuntu /ue/downloads
+rm -rf /home/ubuntu/Downloads && ln -s /ue/downloads /home/ubuntu/Downloads && chown -h ubuntu:ubuntu /home/ubuntu/Downloads
 log "data volume $VOL mounted at /ue ($(df -h /ue | awk 'NR==2{print $4}') free)"

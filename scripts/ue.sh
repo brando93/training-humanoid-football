@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Unreal workstation on AWS: a spot GPU that dies after each session + a persistent data volume (/ue).
-# Usage: scripts/ue.sh start [instance-type]   launches the session (default g4dn.2xlarge, spot)
+# Usage: scripts/ue.sh start [types...]        launches the session: tries each type in the data volume's zone
+#                                              (default: g4dn.2xlarge, then g4dn.xlarge), spot
 #        scripts/ue.sh connect                 opens the desktop: SSM tunnel to DCV -> https://localhost:8443
 #        scripts/ue.sh stop                    ends the session (terminates the instance; the data volume stays)
 #        scripts/ue.sh status                  live session, data volume and today's GPU spend
@@ -19,7 +20,8 @@ spend() {
 
 case "${1:-}" in
 start)
-  TYPE="${2:-g4dn.2xlarge}"
+  shift
+  TYPES=("${@:-}"); [[ -n "${TYPES[0]}" ]] || TYPES=(g4dn.2xlarge g4dn.xlarge)
   if b=$(aws ssm get-parameter "${P[@]}" --name /humanoid/guard/blocked --query Parameter.Value --output text 2>/dev/null); then
     echo "COST GUARD ACTIVE: $b" >&2; exit 2
   fi
@@ -31,14 +33,24 @@ start)
   AMI=$(aws ec2 describe-images "${P[@]}" --owners self --filters "Name=name,Values=humanoid-ue-*" Name=state,Values=available \
     --query 'sort_by(Images,&CreationDate)[-1].ImageId' --output text)
   [[ "$AMI" != "None" ]] || { echo "No humanoid-ue AMI yet: run make ue-ami first." >&2; exit 1; }
-  PRICE=$(aws ec2 describe-spot-price-history "${P[@]}" --instance-types "$TYPE" --availability-zone "$AZ" \
-    --product-descriptions Linux/UNIX --max-items 1 --query 'SpotPriceHistory[0].SpotPrice' --output text)
-  echo "Spot $TYPE in $AZ: \$$PRICE/h. $(spend)" >&2
-  # shellcheck disable=SC2016  # $Latest is literal: the latest template version
-  ID=$(aws ec2 run-instances "${P[@]}" --launch-template 'LaunchTemplateName=humanoid-ue,Version=$Latest' \
-    --image-id "$AMI" --instance-type "$TYPE" \
-    --network-interfaces "DeviceIndex=0,SubnetId=$SUB,Groups=$SG,AssociatePublicIpAddress=true,DeleteOnTermination=true" \
-    --query 'Instances[0].InstanceId' --output text)
+  spend >&2
+  ERR=$(mktemp); trap 'rm -f "$ERR"' EXIT
+  ID=""
+  for TYPE in "${TYPES[@]}"; do
+    PRICE=$(aws ec2 describe-spot-price-history "${P[@]}" --instance-types "$TYPE" --availability-zone "$AZ" \
+      --product-descriptions Linux/UNIX --start-time "$(date -u +%Y-%m-%dT%H:%M:%S)" --query 'SpotPriceHistory[0].SpotPrice' --output text)
+    echo "Trying spot $TYPE in $AZ (\$$PRICE/h)..." >&2
+    # shellcheck disable=SC2016  # $Latest is literal: the latest template version
+    if ID=$(aws ec2 run-instances "${P[@]}" --launch-template 'LaunchTemplateName=humanoid-ue,Version=$Latest' \
+        --image-id "$AMI" --instance-type "$TYPE" \
+        --block-device-mappings 'DeviceName=/dev/sda1,Ebs={VolumeSize=80,VolumeType=gp3,DeleteOnTermination=true,Encrypted=true}' \
+        --network-interfaces "DeviceIndex=0,SubnetId=$SUB,Groups=$SG,AssociatePublicIpAddress=true,DeleteOnTermination=true" \
+        --query 'Instances[0].InstanceId' --output text 2>"$ERR"); then
+      break
+    fi
+    ID=""; echo "  $(grep -oE '\(([A-Za-z]+)\)' "$ERR" | head -1)" >&2
+  done
+  [[ -n "$ID" ]] || { echo "No spot capacity in $AZ for: ${TYPES[*]}. Retry later or pass other types." >&2; exit 1; }
   echo "Launched $ID. Waiting for it to boot (~3-5 min)..." >&2
   aws ec2 wait instance-running "${P[@]}" --instance-ids "$ID"
   for _ in $(seq 1 60); do

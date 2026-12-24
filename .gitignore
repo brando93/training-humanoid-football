@@ -69,3 +69,4 @@ third_party/
 # Terraform: zips generados
 infra/terraform/**/.build/
 .terraform/
+infra/packer/ue/manifest.json
