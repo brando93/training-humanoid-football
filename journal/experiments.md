@@ -302,3 +302,9 @@ Format of each entry:
   against live prices: the AWS SSO session was expired while writing this.
 - **Not tested yet:** needs Terraform applied by Brandon and a first `make ue-ami`; the first session will check
   the GPU desktop (X + DCV), the volume mount and the idle shutdown.
+
+## 2026-12-24 — Unreal workstation: root disk 80 GB
+- **Problem:** the first `make ue-ami` failed in 5 s ($0): the Deep Learning Base image's snapshot is 75 GB, larger
+  than the 60 GB root disk in the Packer template and the launch template.
+- **Fix:** root disk 80 GB in both; `scripts/ue.sh` passes the 80 GB mapping at launch, so sessions work before the
+  launch template change is applied. AMI snapshot estimate updated to ~$4/month.

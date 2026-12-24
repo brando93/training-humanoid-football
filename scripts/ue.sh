@@ -37,6 +37,7 @@ start)
   # shellcheck disable=SC2016  # $Latest is literal: the latest template version
   ID=$(aws ec2 run-instances "${P[@]}" --launch-template 'LaunchTemplateName=humanoid-ue,Version=$Latest' \
     --image-id "$AMI" --instance-type "$TYPE" \
+    --block-device-mappings 'DeviceName=/dev/sda1,Ebs={VolumeSize=80,VolumeType=gp3,DeleteOnTermination=true,Encrypted=true}' \
     --network-interfaces "DeviceIndex=0,SubnetId=$SUB,Groups=$SG,AssociatePublicIpAddress=true,DeleteOnTermination=true" \
     --query 'Instances[0].InstanceId' --output text)
   echo "Launched $ID. Waiting for it to boot (~3-5 min)..." >&2

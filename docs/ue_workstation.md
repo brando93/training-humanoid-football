@@ -6,10 +6,10 @@ Unreal Engine, the Fab plugin and the projects. Nothing runs on the Mac except a
 | Piece | What it is | Cost |
 |---|---|---|
 | Data volume `humanoid-ue-data` | 200 GB gp3 in us-east-1a, never destroyed by Terraform | ~$16/month |
-| AMI `humanoid-ue-*` | Ubuntu 24.04 + NVIDIA driver + XFCE + Amazon DCV (no Unreal) | ~$2-3/month (latest only) |
-| Session | Spot g4dn.2xlarge (T4, 8 vCPU, 32 GB) + 60 GB root disk | ~$0.26/h while it runs |
+| AMI `humanoid-ue-*` | Ubuntu 24.04 + NVIDIA driver + XFCE + Amazon DCV (no Unreal) | ~$4/month (~75 GB, latest only) |
+| Session | Spot g4dn.2xlarge (T4, 8 vCPU, 32 GB) + 80 GB root disk | ~$0.26/h while it runs |
 
-Estimate: 20 h of sessions per month ~ $5, so ~$23-25/month in total. Prices are re-checked by `make ue-start`
+Estimate: 20 h of sessions per month ~ $5, so ~$25/month in total. Prices are re-checked by `make ue-start`
 (it prints the current spot price) and the cost guard records every session.
 
 **Safeguards:** one-time spot terminated on interruption; shutdown = terminate; forced shutdown after 4 h

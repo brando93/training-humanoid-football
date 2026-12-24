@@ -1,8 +1,8 @@
 # Unreal Engine workstation: a Linux GPU spot instance that dies after each session, plus a persistent
 # data volume that keeps Unreal Engine, the Fab plugin and the project between sessions.
 #
-# Fixed cost: the data volume (gp3, ~$0.08/GB-month: 200 GB ~ $16/month) + the AMI snapshot (~$2-3/month).
-# Per session: spot g4dn.2xlarge (T4, 8 vCPU, 32 GB) ~$0.26/h, plus its 60 GB root disk while it runs.
+# Fixed cost: the data volume (gp3, ~$0.08/GB-month: 200 GB ~ $16/month) + the AMI snapshot (~$4/month).
+# Per session: spot g4dn.2xlarge (T4, 8 vCPU, 32 GB) ~$0.26/h, plus its 80 GB root disk while it runs.
 #
 # Spend safeguards (same as the trainer):
 #   - one-time spot, TERMINATED if AWS reclaims it; shutting down from inside = terminate;
@@ -168,7 +168,7 @@ resource "aws_launch_template" "ue" {
   block_device_mappings {
     device_name = "/dev/sda1"
     ebs {
-      volume_size           = 60
+      volume_size           = 80
       volume_type           = "gp3"
       delete_on_termination = true
       encrypted             = true
