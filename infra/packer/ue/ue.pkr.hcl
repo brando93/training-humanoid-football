@@ -100,9 +100,14 @@ source "amazon-ebs" "ue" {
 build {
   sources = ["source.amazon-ebs.ue"]
 
+  # The destination directory must exist, or every file overwrites the same path.
+  provisioner "shell" {
+    inline = ["mkdir -p /tmp/ue-files"]
+  }
+
   provisioner "file" {
     source      = "${path.root}/files/"
-    destination = "/tmp/ue-files"
+    destination = "/tmp/ue-files/"
   }
 
   provisioner "shell" {
