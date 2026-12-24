@@ -313,3 +313,6 @@ Format of each entry:
   now tries a list of types; it got g4dn.xlarge ($0.26/h). Checked over SSM: boot service formatted and mounted the
   new volume at `/ue` (186 GB free), DCV console session up, OpenGL renderer = Tesla T4 (direct rendering), Vulkan
   sees the T4, forced shutdown scheduled at 4 h. Not yet checked: the browser connection and the idle shutdown.
+- **Root disk filled (2026-12-24):** Firefox downloaded the Unreal zip (UE 5.9.0, 27+ GB) to `~/Downloads` on the
+  80 GB root disk and the desktop froze. Fixed live (partial file deleted, Firefox closed, `~/Downloads` -> `/ue/downloads`),
+  and `boot.sh` now makes that symlink at every boot (takes effect with the next AMI).
