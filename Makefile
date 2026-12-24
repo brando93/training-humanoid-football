@@ -2,9 +2,10 @@
 export AWS_PROFILE := humanoid
 export AWS_REGION := us-east-1
 
-.PHONY: help login check-account scan hooks ami ami-validate ami-cleanup ami-kill-build local-env soma-mujoco-eval checklist preflight demo demo-model ue-ami ue-start ue-connect ue-stop ue-status
+.PHONY: help setup login check-account scan hooks ami ami-validate ami-cleanup ami-kill-build local-env soma-mujoco-eval checklist preflight demo demo-model ue-ami ue-start ue-connect ue-stop ue-status
 
 help:
+	@echo "make setup          - any new computer: installs the tools, configures AWS SSO and signs in (ADMIN=1: + Terraform, Packer)"
 	@echo "make login          - SSO sign-in (humanoid profile)"
 	@echo "make check-account  - verifies the profile points to the project account"
 	@echo "make scan           - scans the whole history for secrets with gitleaks"
@@ -23,6 +24,9 @@ help:
 	@echo "make ue-stop          - ends the session (the data volume with Unreal and the project stays)"
 	@echo "make ue-status        - session, data volume and today's spend"
 	@echo "make demo             - interactive demo: number keys make the humanoid walk, run, jump, kick (MuJoCo viewer)"
+
+setup:
+	ADMIN=$(ADMIN) ./scripts/setup-client.sh
 
 login:
 	aws sso login --profile $(AWS_PROFILE)

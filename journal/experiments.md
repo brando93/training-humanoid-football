@@ -316,3 +316,13 @@ Format of each entry:
 - **Root disk filled (2026-12-24):** Firefox downloaded the Unreal zip (UE 5.9.0, 27+ GB) to `~/Downloads` on the
   80 GB root disk and the desktop froze. Fixed live (partial file deleted, Firefox closed, `~/Downloads` -> `/ue/downloads`),
   and `boot.sh` now makes that symlink at every boot (takes effect with the next AMI).
+
+## 2026-12-24 — Any computer + daily backups of the Unreal volume
+- **Why:** Brandon must be able to open the project from any computer with only GitHub and AWS, and the Unreal
+  project lived on a single volume with no backup.
+- **Change:** `make setup` (`scripts/setup-client.sh`, macOS/Linux/WSL) installs the client tools, adds the
+  `humanoid` SSO profile and signs in; `infra/terraform/base/ue_backups.tf` adds a DLM policy: daily snapshot of
+  `humanoid-ue-data`, keep 3 (~$4-6/month). Snapshots also allow recreating the volume in another zone.
+- **State:** Unreal 5.9.0 + Fab plugin installed on `/ue/UnrealEngine` (83 GB); first project `HumanoidFootball`
+  (Third Person template) being created on a g6.2xlarge spot ($0.79/h, the only GPU with capacity in us-east-1a).
+- **Not tested:** `make setup` on a clean machine; the first DLM snapshot runs after Terraform is applied.

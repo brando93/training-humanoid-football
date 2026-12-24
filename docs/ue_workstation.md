@@ -17,7 +17,24 @@ Estimate: 20 h of sessions per month ~ $5, so ~$25/month in total. Prices are re
 daily $3 / monthly $45 caps of the cost guard still apply. No inbound ports: the desktop is reached through an
 SSM port-forwarding tunnel, so only someone with the `humanoid` AWS credentials can open it.
 
-## One-time setup (Brandon)
+## From any computer
+Everything lives in GitHub (code, infrastructure, docs) and AWS (the machine, Unreal and the project on `/ue`).
+On a new Mac or Linux computer (Windows: inside WSL Ubuntu):
+
+```bash
+git clone https://github.com/brando93/training-humanoid-football && cd training-humanoid-football && make setup
+```
+
+`make setup` installs the AWS CLI, the Session Manager plugin, jq and make, adds the `humanoid` SSO profile to
+`~/.aws/config` (no keys) and signs in through the browser. Then `make ue-start` and `make ue-connect`.
+`make setup ADMIN=1` also installs Terraform and Packer, needed only to change the infrastructure.
+
+## Backups
+Data Lifecycle Manager snapshots the data volume every day at 09:00 UTC and keeps the last 3
+(`infra/terraform/base/ue_backups.tf`, ~$4-6/month). To restore, create a volume from the latest
+`humanoid-ue-data-daily` snapshot (in any zone) and point `/humanoid/ue/volume_id` to it.
+
+## One-time setup (done 2026-12-24)
 1. Merge the PR, then `make login` and apply Terraform yourself (`infra/terraform/base`): it creates the data volume,
    the `humanoid-ue` role and launch template, and the `/humanoid/ue/volume_id` parameter.
 2. `make ue-ami` (~20 min on a CPU spot, ~$0.10).
