@@ -8,7 +8,7 @@ log "Desktop (XFCE + LightDM) and graphics tools"
 apt-get update -y
 apt-get install -y --no-install-recommends \
   xfce4 xfce4-terminal thunar lightdm lightdm-gtk-greeter xserver-xorg-core xserver-xorg-input-all \
-  dbus-x11 x11-xserver-utils mesa-utils vulkan-tools libvulkan1 \
+  dbus-x11 x11-xserver-utils xdg-utils mesa-utils vulkan-tools libvulkan1 \
   unzip jq git git-lfs curl ca-certificates gnupg file
 apt-get purge -y light-locker xfce4-screensaver xscreensaver 2>/dev/null || true
 git lfs install --system
@@ -58,3 +58,5 @@ systemctl enable humanoid-ue-boot.service humanoid-ue-idle.timer
 
 apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/ue-files
 log "Done"
+# Unreal's Fab plugin signs in through the default browser (xdg-open); without xdg-utils nothing opens.
+sudo -u ubuntu HOME=/home/ubuntu xdg-settings set default-web-browser firefox.desktop || true

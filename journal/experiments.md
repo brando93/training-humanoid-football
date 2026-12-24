@@ -326,3 +326,6 @@ Format of each entry:
 - **State:** Unreal 5.9.0 + Fab plugin installed on `/ue/UnrealEngine` (83 GB); first project `HumanoidFootball`
   (Third Person template) being created on a g6.2xlarge spot ($0.79/h, the only GPU with capacity in us-east-1a).
 - **Not tested:** `make setup` on a clean machine; the first DLM snapshot runs after Terraform is applied.
+- **Fab sign-in (2026-12-24):** the Fab plugin opens the sign-in page with `xdg-open`, which was missing from the
+  AMI (`LogFab: Login failed - EOS_InvalidAuth`, no browser window). Installed `xdg-utils` live and set Firefox as the
+  default browser; the provisioning script now does both.
