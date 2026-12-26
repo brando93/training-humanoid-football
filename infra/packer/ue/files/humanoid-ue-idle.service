@@ -1,6 +1,0 @@
-[Unit]
-Description=humanoid-ue: shut down when idle
-
-[Service]
-Type=oneshot
-ExecStart=/opt/humanoid-ue/idle.sh

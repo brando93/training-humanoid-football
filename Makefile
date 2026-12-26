@@ -18,8 +18,8 @@ help:
 	@echo "make checklist        - measures each clip 5 times in MuJoCo and updates docs/skills_checklist.md"
 	@echo "make preflight        - pre-flight check (\$$0), required before a GPU run with changes"
 	@echo "make demo-model       - downloads the approved model to data/approved/ (~110 MB, ~\$$0.01)"
-	@echo "make ue-ami           - builds the Unreal workstation AMI (~\$$0.10 per build)"
-	@echo "make ue-start         - starts an Unreal session on a spot GPU (~\$$0.26/h, ends by itself after 4 h or 30 min idle)"
+	@echo "make ue-ami           - builds the Windows Unreal workstation AMI (~\$$0.60-0.90 per build, ~1 h)"
+	@echo "make ue-start         - starts an Unreal session on a spot GPU (Windows ~\$$0.45-0.75/h, ends by itself after 4 h or 30 min idle)"
 	@echo "make ue-connect       - opens the Unreal desktop in the browser (SSM tunnel, no open ports)"
 	@echo "make ue-stop          - ends the session (the data volume with Unreal and the project stays)"
 	@echo "make ue-status        - session, data volume and today's spend"
@@ -84,10 +84,9 @@ demo-model: check-account
 demo:
 	phase0_basics/.venv/bin/mjpython retarget/demo_play.py
 
-# Unreal workstation (docs/ue_workstation.md): spot GPU per session + persistent data volume.
+# Unreal workstation (docs/ue_workstation.md): Windows spot GPU per session + persistent data volume.
 ue-ami: check-account
-	@command -v session-manager-plugin >/dev/null || { echo "Missing session-manager-plugin: brew install --cask session-manager-plugin"; exit 1; }
-	cd infra/packer/ue && packer init . && packer validate . && packer build -timestamp-ui $(PACKER_FLAGS) .
+	./infra/ue-windows/build-ami.sh
 
 ue-start:
 	./scripts/ue.sh start $(TYPE)
