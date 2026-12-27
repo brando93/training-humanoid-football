@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Unreal workstation on AWS: a spot GPU that dies after each session + a persistent data volume (/ue).
+# Unreal workstation on AWS: a Windows spot GPU that dies after each session + a persistent data volume (U:).
 # Usage: scripts/ue.sh start [types...]        launches the session: tries each type in the data volume's zone
-#                                              (default: g4dn.2xlarge, then g4dn.xlarge), spot
+#                                              (default: g4dn.2xlarge, g4dn.xlarge, g6.xlarge, g5.xlarge), spot
 #        scripts/ue.sh connect                 opens the desktop: SSM tunnel to DCV -> https://localhost:8443
 #        scripts/ue.sh stop                    ends the session (terminates the instance; the data volume stays)
 #        scripts/ue.sh status                  live session, data volume and today's GPU spend
@@ -21,7 +21,7 @@ spend() {
 case "${1:-}" in
 start)
   shift
-  TYPES=("${@:-}"); [[ -n "${TYPES[0]}" ]] || TYPES=(g4dn.2xlarge g4dn.xlarge)
+  TYPES=("${@:-}"); [[ -n "${TYPES[0]}" ]] || TYPES=(g4dn.2xlarge g4dn.xlarge g6.xlarge g5.xlarge)
   if b=$(aws ssm get-parameter "${P[@]}" --name /humanoid/guard/blocked --query Parameter.Value --output text 2>/dev/null); then
     echo "COST GUARD ACTIVE: $b" >&2; exit 2
   fi
@@ -30,15 +30,15 @@ start)
   AZ=$(aws ec2 describe-volumes "${P[@]}" --volume-ids "$VOL" --query 'Volumes[0].AvailabilityZone' --output text)
   SUB=$(aws ec2 describe-subnets "${P[@]}" --filters "Name=tag:Name,Values=humanoid-public-$AZ" --query 'Subnets[0].SubnetId' --output text)
   SG=$(aws ec2 describe-security-groups "${P[@]}" --filters Name=group-name,Values=humanoid-trainer --query 'SecurityGroups[0].GroupId' --output text)
-  AMI=$(aws ec2 describe-images "${P[@]}" --owners self --filters "Name=name,Values=humanoid-ue-*" Name=state,Values=available \
+  AMI=$(aws ec2 describe-images "${P[@]}" --owners self --filters "Name=name,Values=humanoid-ue-win-*" Name=state,Values=available \
     --query 'sort_by(Images,&CreationDate)[-1].ImageId' --output text)
-  [[ "$AMI" != "None" ]] || { echo "No humanoid-ue AMI yet: run make ue-ami first." >&2; exit 1; }
+  [[ "$AMI" != "None" ]] || { echo "No humanoid-ue-win AMI yet: run make ue-ami first." >&2; exit 1; }
   spend >&2
   ERR=$(mktemp); trap 'rm -f "$ERR"' EXIT
   ID=""
   for TYPE in "${TYPES[@]}"; do
     PRICE=$(aws ec2 describe-spot-price-history "${P[@]}" --instance-types "$TYPE" --availability-zone "$AZ" \
-      --product-descriptions Linux/UNIX --start-time "$(date -u +%Y-%m-%dT%H:%M:%S)" --query 'SpotPriceHistory[0].SpotPrice' --output text)
+      --product-descriptions Windows --start-time "$(date -u +%Y-%m-%dT%H:%M:%S)" --query 'SpotPriceHistory[0].SpotPrice' --output text)
     echo "Trying spot $TYPE in $AZ (\$$PRICE/h)..." >&2
     # shellcheck disable=SC2016  # $Latest is literal: the latest template version
     if ID=$(aws ec2 run-instances "${P[@]}" --launch-template 'LaunchTemplateName=humanoid-ue,Version=$Latest' \
@@ -51,7 +51,7 @@ start)
     ID=""; echo "  $(grep -oE '\(([A-Za-z]+)\)' "$ERR" | head -1)" >&2
   done
   [[ -n "$ID" ]] || { echo "No spot capacity in $AZ for: ${TYPES[*]}. Retry later or pass other types." >&2; exit 1; }
-  echo "Launched $ID. Waiting for it to boot (~3-5 min)..." >&2
+  echo "Launched $ID. Waiting for Windows to boot (~5-8 min)..." >&2
   aws ec2 wait instance-running "${P[@]}" --instance-ids "$ID"
   for _ in $(seq 1 60); do
     st=$(aws ssm describe-instance-information "${P[@]}" --filters "Key=InstanceIds,Values=$ID" \
@@ -59,7 +59,7 @@ start)
     [[ "$st" == "Online" ]] && break
     sleep 10
   done
-  echo "Ready. Open the desktop with: make ue-connect" >&2
+  echo "Ready. Open the desktop with: make ue-connect (if it shows 'connecting', wait 1-2 min: the data volume is attaching)" >&2
   ;;
 connect)
   ID=$(live); [[ -n "$ID" ]] || { echo "No session running: make ue-start" >&2; exit 1; }
@@ -73,7 +73,7 @@ connect)
 stop)
   ID=$(live); [[ -n "$ID" ]] || { echo "No session running."; exit 0; }
   echo "Save your work in Unreal first (File > Save All)." >&2
-  read -r -p "Terminate $ID? The data volume (/ue) is kept. (yes/no): " ok
+  read -r -p "Terminate $ID? The data volume (U:) is kept. (yes/no): " ok
   [[ "$ok" == "yes" ]] || { echo "Cancelled."; exit 1; }
   aws ec2 terminate-instances "${P[@]}" --instance-ids "$ID" --query 'TerminatingInstances[].InstanceId' --output text
   ;;

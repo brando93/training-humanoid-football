@@ -1,9 +1,0 @@
-[Unit]
-Description=humanoid-ue: idle check every 5 min
-
-[Timer]
-OnBootSec=10min
-OnUnitActiveSec=5min
-
-[Install]
-WantedBy=timers.target

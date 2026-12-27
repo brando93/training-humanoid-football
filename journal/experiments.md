@@ -326,3 +326,19 @@ Format of each entry:
 - **State:** Unreal 5.9.0 + Fab plugin installed on `/ue/UnrealEngine` (83 GB); first project `HumanoidFootball`
   (Third Person template) being created on a g6.2xlarge spot ($0.79/h, the only GPU with capacity in us-east-1a).
 - **Not tested:** `make setup` on a clean machine; the first DLM snapshot runs after Terraform is applied.
+
+## 2026-12-26 — Unreal workstation moves to Windows (Linux workstation removed)
+- **Why:** on Linux, Fab could not install the **Game Animation Sample**: it is a "complete project" that only the
+  Epic Games Launcher (Windows/Mac) installs, and many marketplace plugins ship Windows/Mac binaries only. My mistake
+  was not checking this before choosing Linux; the saving (~$0.18/h of Windows license) does not pay for it.
+- **Decision (Brandon):** remove the Linux workstation and build the same thing on Windows. Physics training,
+  models, data and evaluations stay on Linux unchanged; editor and training exchange clips/models through S3.
+- **Change:** `infra/packer/ue` (Ubuntu) replaced by `infra/ue-windows/` (no Packer: `build-ami.sh` launches an
+  on-demand Windows Server 2022 GPU instance tagged `Purpose=ami-build`, provisions it through SSM — NVIDIA GRID
+  driver from AWS, Amazon DCV with auth none, AWS CLI, Firefox, auto-logon user, boot/idle scheduled tasks —,
+  reboots, checks GPU + DCV, creates `humanoid-ue-win-*` and terminates it). Terraform: the ext4 volume
+  `ue_data` (200 GB, Unreal 5.9 Linux + the Third Person test project) is destroyed and `ue_win_data` (150 GB, NTFS
+  `U:`) created; IAM gains read access to `ec2-windows-nvidia-drivers`. The Epic launcher installer is only placed on
+  the desktop: Brandon installs it and accepts Epic's license.
+- **Lost:** ~2 h of the Linux install (Unreal 5.9 can be reinstalled from the launcher); no training artifact.
+- **Not tested yet:** the AMI build and the first Windows session (needs Terraform applied first).

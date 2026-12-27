@@ -1,8 +1,10 @@
-# Unreal Engine workstation: a Linux GPU spot instance that dies after each session, plus a persistent
-# data volume that keeps Unreal Engine, the Fab plugin and the project between sessions.
+# Unreal Engine workstation: a WINDOWS GPU spot instance that dies after each session, plus a persistent
+# data volume (U:) that keeps Unreal Engine (installed with the Epic Games Launcher) and the projects.
+# Windows, not Linux: the Epic Games Launcher, Fab "complete projects" (Game Animation Sample) and most
+# marketplace plugins exist only for Windows/Mac. Headless physics training stays on Linux (the trainer).
 #
-# Fixed cost: the data volume (gp3, ~$0.08/GB-month: 200 GB ~ $16/month) + the AMI snapshot (~$4/month).
-# Per session: spot g4dn.2xlarge (T4, 8 vCPU, 32 GB) ~$0.26/h, plus its 80 GB root disk while it runs.
+# Fixed cost: the data volume (gp3, ~$0.08/GB-month: 150 GB ~ $12/month) + the AMI snapshot (~$3/month).
+# Per session: spot g4dn.xlarge/2xlarge with Windows ~$0.45-0.75/h (license included), plus its 80 GB root disk.
 #
 # Spend safeguards (same as the trainer):
 #   - one-time spot, TERMINATED if AWS reclaims it; shutting down from inside = terminate;
@@ -10,7 +12,8 @@
 #   - the cost guard Lambda also enforces the MaxRunMin tag and the daily/monthly caps.
 # Access: NO inbound ports. The desktop (Amazon DCV) is reached through an SSM port-forwarding tunnel
 # (`make ue-connect`), so only someone with the humanoid AWS credentials can open it.
-# The AMI is resolved at launch (scripts/ue.sh), so this file plans even before the first `make ue-ami`.
+# The AMI (humanoid-ue-win-*, infra/ue-windows/build-ami.sh) is resolved at launch by scripts/ue.sh, so this file
+# plans even before the first `make ue-ami`.
 
 variable "ue_az" {
   description = "Zone of the persistent data volume; the instance must launch in the same zone."
@@ -19,9 +22,9 @@ variable "ue_az" {
 }
 
 variable "ue_volume_gb" {
-  description = "Size of the persistent data volume (Unreal Engine ~60-80 GB + caches + projects)."
+  description = "Size of the persistent data volume (Unreal Engine ~50-70 GB + caches + projects)."
   type        = number
-  default     = 200
+  default     = 150
 }
 
 variable "ue_max_runtime_minutes" {
@@ -36,7 +39,9 @@ variable "ue_idle_minutes" {
   default     = 30
 }
 
-resource "aws_ebs_volume" "ue_data" {
+# NTFS volume, formatted by the Windows boot task the first time. (The former Linux ext4 volume `ue_data`
+# was removed on 2026-12-26 together with the Linux workstation.)
+resource "aws_ebs_volume" "ue_win_data" {
   availability_zone = var.ue_az
   size              = var.ue_volume_gb
   type              = "gp3"
@@ -53,12 +58,12 @@ resource "aws_ebs_volume" "ue_data" {
 resource "aws_ssm_parameter" "ue_volume_id" {
   name  = "/humanoid/ue/volume_id"
   type  = "String"
-  value = aws_ebs_volume.ue_data.id
+  value = aws_ebs_volume.ue_win_data.id
 }
 
 resource "aws_iam_role" "ue" {
   name               = "humanoid-ue"
-  description        = "Unreal Engine workstation (spot GPU)"
+  description        = "Unreal Engine workstation (Windows spot GPU)"
   assume_role_policy = data.aws_iam_policy_document.ec2_trust.json
 }
 
@@ -66,7 +71,7 @@ data "aws_iam_policy_document" "ue" {
   statement {
     sid       = "AttachOwnDataVolume"
     actions   = ["ec2:AttachVolume"]
-    resources = [aws_ebs_volume.ue_data.arn]
+    resources = [aws_ebs_volume.ue_win_data.arn]
   }
 
   statement {
@@ -90,6 +95,19 @@ data "aws_iam_policy_document" "ue" {
     sid       = "ReadOwnParameters"
     actions   = ["ssm:GetParameter"]
     resources = ["arn:aws:ssm:${var.region}:${var.account_id}:parameter/humanoid/ue/*"]
+  }
+
+  # NVIDIA GRID driver for Windows, free for EC2 G instances (read when the AMI is built).
+  statement {
+    sid       = "NvidiaGridDriverList"
+    actions   = ["s3:ListBucket"]
+    resources = ["arn:aws:s3:::ec2-windows-nvidia-drivers"]
+  }
+
+  statement {
+    sid       = "NvidiaGridDriverGet"
+    actions   = ["s3:GetObject"]
+    resources = ["arn:aws:s3:::ec2-windows-nvidia-drivers/*"]
   }
 
   # Amazon DCV is free on EC2; the server checks its license in this AWS-owned bucket.
@@ -141,7 +159,7 @@ resource "aws_iam_instance_profile" "ue" {
 
 resource "aws_launch_template" "ue" {
   name                                 = "humanoid-ue"
-  description                          = "Unreal workstation: spot GPU, SSM only, persistent data volume"
+  description                          = "Unreal workstation: Windows spot GPU, SSM only, persistent data volume"
   instance_initiated_shutdown_behavior = "terminate"
   update_default_version               = true
   ebs_optimized                        = true
@@ -207,5 +225,5 @@ resource "aws_launch_template" "ue" {
 }
 
 output "ue_data_volume_id" {
-  value = aws_ebs_volume.ue_data.id
+  value = aws_ebs_volume.ue_win_data.id
 }
