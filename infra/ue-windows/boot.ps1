@@ -3,13 +3,14 @@
 $ErrorActionPreference = 'Stop'
 Start-Transcript -Append C:\humanoid-ue\boot.log | Out-Null
 $tok = Invoke-RestMethod -Method Put http://169.254.169.254/latest/api/token -Headers @{ 'X-aws-ec2-metadata-token-ttl-seconds' = '300' }
-function Md($p) { Invoke-RestMethod "http://169.254.169.254/latest/meta-data/$p" -Headers @{ 'X-aws-ec2-metadata-token' = $tok } }
-function Tag($k, $d) { try { Md "tags/instance/$k" } catch { $d } }
+# Not "Md": in PowerShell an alias wins over a function, and md = mkdir.
+function Get-Meta($p) { Invoke-RestMethod "http://169.254.169.254/latest/meta-data/$p" -Headers @{ 'X-aws-ec2-metadata-token' = $tok } }
+function Tag($k, $d) { try { Get-Meta "tags/instance/$k" } catch { $d } }
 
 # The image build instance must not attach (or format) the data volume: it would end up inside the AMI.
 if ((Tag Purpose '') -eq 'ami-build') { 'ami-build instance: skipping'; exit 0 }
-$iid = Md instance-id
-$region = Md placement/region
+$iid = Get-Meta instance-id
+$region = Get-Meta placement/region
 
 # 1. Cost safeguard first: shutdown = terminate (launch template).
 $max = [int](Tag MaxRunMin 240)
