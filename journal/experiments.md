@@ -342,3 +342,10 @@ Format of each entry:
   the desktop: Brandon installs it and accepts Epic's license.
 - **Lost:** ~2 h of the Linux install (Unreal 5.9 can be reinstalled from the launcher); no training artifact.
 - **Not tested yet:** the AMI build and the first Windows session (needs Terraform applied first).
+- **First Windows session (2026-12-27):** AMI `humanoid-ue-win-20261227-0708` built in 46 min (on-demand g4dn.xlarge,
+  ~$0.55): provisioning, auto-logon, GPU and DCV checks all passed. Linux AMI `humanoid-ue-20261224-0608` and its
+  snapshot deleted. Session on spot g4dn.xlarge (g4dn.2xlarge had no capacity). **Bug:** `boot.ps1` named its
+  metadata helper `Md`, but in PowerShell the alias `md` (= mkdir) wins over a function, so the boot task created
+  folders instead of reading metadata and stopped before attaching `U:` (and before scheduling the forced shutdown;
+  the cost guard's MaxRunMin check still covered the instance). Renamed to `Get-Meta`; patched live on the session;
+  the next `make ue-ami` bakes the fix.
